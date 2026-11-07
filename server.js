@@ -1,0 +1,155 @@
+require('dotenv').config();
+const crypto=require('crypto'),path=require('path'),fs=require('fs');
+const express=require('express'),multer=require('multer'),XLSX=require('xlsx'),mammoth=require('mammoth'),pdf=require('pdf-parse/lib/pdf-parse.js');
+const {Pool,types}=require('pg'),{createClient}=require('@supabase/supabase-js');
+types.setTypeParser(20,Number); /* bigint dikembalikan sebagai angka biasa */
+const W=f=>(q,r)=>Promise.resolve(f(q,r)).catch(e=>r.status(e.status&&e.status<600?e.status:500).json({error:e.message}));
+const app=express(),up=multer({storage:multer.memoryStorage(),limits:{fileSize:25*1024*1024}});
+app.set('trust proxy',1);
+/* ---- database: Postgres di Supabase (pakai alamat "Transaction pooler") ---- */
+const DBU=process.env.DATABASE_URL||'',pool=new Pool({connectionString:DBU||undefined,ssl:DBU&&!/localhost|127\.0\.0\.1/.test(DBU)?{rejectUnauthorized:false}:false,max:5});
+pool.on('error',e=>console.error('db error',e.message));
+const all=(s,p,c=pool)=>c.query(s,p).then(r=>r.rows),one=(s,p,c=pool)=>all(s,p,c).then(r=>r[0]||null);
+const tx=async f=>{const c=await pool.connect();try{await c.query('BEGIN');const r=await f(c);await c.query('COMMIT');return r}catch(e){try{await c.query('ROLLBACK')}catch(_){}throw e}finally{c.release()}};
+/* ---- penyimpanan lampiran: Supabase Storage (bucket privat 'uploads') ---- */
+const B='uploads',MAXF=25*1024*1024;let _sb;
+const stg=()=>(_sb||(_sb=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_KEY,{auth:{persistSession:false}}))).storage.from(B);
+const rmFiles=ps=>ps.length?stg().remove(ps).catch(()=>{}):Promise.resolve();
+const dl=async p=>{const {data,error}=await stg().download(p);if(error)throw Error('Berkas tidak bisa diambil: '+(error.message||error));return Buffer.from(await data.arrayBuffer())};
+const safeExt=n=>path.extname(String(n||'')).replace(/[^.\w]/g,'').slice(0,8),S=z=>String(z??'').replace(/\u0000/g,'');
+const P=n=>fs.readFileSync(path.join(__dirname,'prompts',n+'.txt'),'utf8');
+const D=require('docx');
+const YEARS=[2027,2026,2025,2024,2023];
+/* ---- pool (API key x model) bergilir + failover + cooldown per kuota ---- */
+const KEYS=Object.keys(process.env).filter(k=>/^API_KEY_\d+$/.test(k)&&process.env[k]).sort().map(k=>({v:process.env[k]}));
+const L=n=>(process.env[n]||'').split(',').map(s=>s.trim()).filter(Boolean);
+const MODELS={hi:L('MODELS_HI').length?L('MODELS_HI'):['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'],lo:L('MODELS_LO').length?L('MODELS_LO'):['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash']};
+const cool=new Map();let rr=0;
+const toMidnightPT=()=>{const p=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));return 864e5-(p.getHours()*36e5+p.getMinutes()*6e4+p.getSeconds()*1e3)};
+const post=async(url,h,b)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||r.statusText);e.status=r.status;e.detail=JSON.stringify(d.error||'');throw e}return d};
+const PROV={
+ gemini:(key,sys,ms,parts,model,json)=>post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{'x-goog-api-key':key},{system_instruction:{parts:[{text:sys}]},...(json?{generationConfig:{responseMimeType:'application/json'}}:{}),contents:ms.map((m,i)=>({role:m.role=='user'?'user':'model',parts:[{text:m.text},...(i==ms.length-1?parts.map(p=>p.text?{text:p.text}:{inline_data:{mime_type:p.mime,data:p.data}}):[])]}))}).then(d=>(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')),
+ anthropic:(key,sys,ms,parts,model)=>post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01'},{model,max_tokens:8000,system:sys,messages:ms.map((m,i)=>({role:m.role,content:i==ms.length-1&&parts.length?[...parts.map(p=>p.text?{type:'text',text:p.text}:{type:p.mime=='application/pdf'?'document':'image',source:{type:'base64',media_type:p.mime,data:p.data}}),{type:'text',text:m.text}]:m.text}))}).then(d=>d.content.map(c=>c.text||'').join(''))};
+/* o.tier: 'hi' = kualitas dulu (3.8 flash, kuota kecil), 'lo' = hemat dulu (flash-lite, kuota besar); o.json = paksa keluaran JSON */
+async function ai(sys,ms,parts=[],o={}){
+ if(!KEYS.length)throw Error('API key belum diisi (file .env atau Environment Variables di Vercel)');
+ const prov=process.env.PROVIDER||'gemini',models=prov=='gemini'?MODELS[o.tier||'lo']:[process.env.MODEL||'claude-sonnet-5-5'];let err;
+ for(const m of models)for(let i=0;i<KEYS.length;i++){const ki=(rr+i)%KEYS.length,id=ki+'|'+m;if((cool.get(id)||0)>Date.now())continue;
+  try{const out=await PROV[prov](KEYS[ki].v,sys,ms,parts,m,o.json);rr=ki+1;return out}
+  catch(e){err=e;const t=Date.now();
+   if(e.status==429)cool.set(id,t+(/per ?day|daily/i.test(e.message+(e.detail||''))?toMidnightPT():65000));
+   else if(e.status==404||(e.status==400&&/model/i.test(e.message)))cool.set(id,t+36e5);
+   else if([403,500,503,529].includes(e.status))cool.set(id,t+15000);else throw e}}
+ throw Error(err&&err.status==429?'Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.':(err?err.message:'Semua slot AI sedang tidak tersedia, coba lagi sebentar'))}
+const jp=s=>JSON.parse(s.slice(s.search(/[\[{]/),Math.max(s.lastIndexOf(']'),s.lastIndexOf('}'))+1));
+/* ---- ekstraksi file; PDF scan dan gambar dibaca (OCR) langsung oleh model multimodal ---- */
+async function toParts(files){const o=[];for(const f of files||[]){const n=f.originalname.toLowerCase(),m=f.mimetype;
+ if(/\.(xlsx?|csv)$/.test(n)){const wb=XLSX.read(f.buffer);o.push({text:`[File ${f.originalname}]\n`+wb.SheetNames.map(s=>`## Sheet ${s}\n`+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n')})}
+ else if(n.endsWith('.docx'))o.push({text:`[File ${f.originalname}]\n`+(await mammoth.extractRawText({buffer:f.buffer})).value});
+ else if(m=='application/pdf'||m.startsWith('image/'))o.push({mime:m,data:f.buffer.toString('base64')});
+ else o.push({text:`[File ${f.originalname}]\n`+f.buffer.toString('utf8')})}return o}
+async function fullText(f){const n=f.originalname.toLowerCase();
+ if(n.endsWith('.pdf')){let t=(await pdf(f.buffer)).text||'';if(t.trim().length<200)t=await ai('Transkripsikan seluruh isi dokumen apa adanya (OCR). Balas teks saja.',[{role:'user',text:'Transkripsikan.'}],await toParts([f]));return t}
+ return(await toParts([f])).map(p=>p.text||'').join('\n')}
+const A=(q,r,n)=>q.user&&q.user.role=='admin'?n():r.status(403).json({error:'Khusus admin'});
+const U=(q,r,n)=>q.user?n():r.status(401).json({error:'Silakan masuk terlebih dahulu'});
+/* berkas besar diunggah browser langsung ke Storage (batas body Vercel 4,5 MB); di sini diambil lagi lewat referensinya */
+const G=keep=>async(q,r,n)=>{try{q.files=q.files||[];let refs=[];try{refs=JSON.parse(q.body.refs||'[]')}catch(_){}
+ if(!Array.isArray(refs)||refs.length>20)throw Object.assign(Error('Terlalu banyak berkas'),{status:400});
+ for(const x of refs){if(!x||typeof x.path!='string'||!x.path.startsWith('u/'+q.user.id+'/')||x.path.includes('..'))throw Object.assign(Error('Referensi berkas tidak valid'),{status:400});
+  const buffer=await dl(x.path);if(buffer.length>MAXF)throw Object.assign(Error('File terlalu besar (maks 25 MB)'),{status:413});
+  q.files.push({originalname:S(x.name||'file').slice(0,200),mimetype:S(x.mime||'application/octet-stream'),buffer,size:buffer.length,ref:x.path})}
+ if(!keep&&refs.length)r.on('finish',()=>rmFiles(refs.map(x=>x.path)));
+ n()}catch(e){r.status(e.status&&e.status<600?e.status:500).json({error:e.message})}};
+/* ---- login: password di-hash scrypt, sesi = token acak (hash-nya disimpan di DB), cookie httpOnly ---- */
+const sha=t=>crypto.createHash('sha256').update(t).digest('hex'),ck=q=>Object.fromEntries((q.headers.cookie||'').split(/;\s*/).filter(Boolean).map(x=>{const i=x.indexOf('=');return[x.slice(0,i),decodeURIComponent(x.slice(i+1))]}));
+const hashPw=(p,salt)=>crypto.scryptSync(p,salt,64).toString('hex'),DAY=864e5;
+app.use(express.json());
+app.use('/api',(q,r,n)=>process.env.DATABASE_URL&&process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_KEY?n():r.status(500).json({error:'Pengaturan Supabase belum lengkap (DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_KEY)'}));
+app.use('/api',async(q,r,n)=>{q.user=null;try{const t=ck(q).sid;if(t)q.user=await one('SELECT u.id,u.email,u.name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>$2',[sha(t),Date.now()]);n()}catch(e){r.status(500).json({error:e.message})}});
+const startSession=async(r,uid)=>{const t=crypto.randomBytes(32).toString('hex');await pool.query('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[sha(t),uid,Date.now()+30*DAY]);await pool.query('DELETE FROM sessions WHERE expires_at<$1',[Date.now()]).catch(()=>{});r.setHeader('Set-Cookie',`sid=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30*86400}${process.env.NODE_ENV=='production'?'; Secure':''}`)};
+app.post('/api/auth/register',W(async(q,r)=>{const {name,email,password}=q.body||{},e=String(email||'').trim().toLowerCase(),first=!(await one('SELECT 1 FROM users LIMIT 1'));
+ if(!first&&process.env.ALLOW_SIGNUP=='false')return r.status(403).json({error:'Pendaftaran akun baru ditutup'});
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return r.status(400).json({error:'Format email tidak valid'});
+ if(String(password||'').length<8)return r.status(400).json({error:'Password minimal 8 karakter'});
+ if(await one('SELECT 1 FROM users WHERE email=$1',[e]))return r.status(409).json({error:'Email sudah terdaftar'});
+ const salt=crypto.randomBytes(16).toString('hex'),role=first||e==(process.env.ADMIN_EMAIL||'').toLowerCase()?'admin':'user',nm=String(name||'').trim().slice(0,60)||e.split('@')[0];let id;
+ try{id=(await one('INSERT INTO users(email,name,pass_salt,pass_hash,role,created_at) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[e,nm,salt,hashPw(String(password),salt),role,Date.now()])).id}catch(x){if(x.code=='23505')return r.status(409).json({error:'Email sudah terdaftar'});throw x}
+ await startSession(r,id);r.json({user:{id,email:e,name:nm,role}})}));
+app.post('/api/auth/login',W(async(q,r)=>{const {email,password}=q.body||{},e=String(email||'').trim().toLowerCase(),k=q.ip+'|'+e,f=(await one('SELECT n,t FROM login_fails WHERE k=$1',[k]))||{n:0,t:0};
+ if(f.n>=5&&Date.now()-f.t<600000)return r.status(429).json({error:'Terlalu banyak percobaan. Coba lagi 10 menit lagi.'});
+ const u=await one('SELECT * FROM users WHERE email=$1',[e]),ok=u&&crypto.timingSafeEqual(Buffer.from(hashPw(String(password||''),u.pass_salt),'hex'),Buffer.from(u.pass_hash,'hex'));
+ if(!ok){await pool.query('INSERT INTO login_fails(k,n,t) VALUES($1,1,$2::bigint) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN $2::bigint-login_fails.t>600000 THEN 1 ELSE login_fails.n+1 END,t=$2::bigint',[k,Date.now()]);return r.status(401).json({error:'Email atau password salah'})}
+ await pool.query('DELETE FROM login_fails WHERE k=$1',[k]);await startSession(r,u.id);r.json({user:{id:u.id,email:u.email,name:u.name,role:u.role}})}));
+app.post('/api/auth/logout',W(async(q,r)=>{const t=ck(q).sid;if(t)await pool.query('DELETE FROM sessions WHERE token_hash=$1',[sha(t)]);r.setHeader('Set-Cookie','sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');r.json({ok:1})}));
+app.get('/api/me',(q,r)=>r.json({user:q.user}));
+app.get('/api/config',(q,r)=>r.json({url:process.env.SUPABASE_URL,anon:process.env.SUPABASE_ANON_KEY||''}));
+app.post('/api/upload-url',U,W(async(q,r)=>{const {name,size}=q.body||{};if(!(size>0)||size>MAXF)return r.status(400).json({error:'Ukuran berkas maksimal 25 MB'});
+ const p=`u/${q.user.id}/${crypto.randomUUID()}${safeExt(name)}`,{data,error}=await stg().createSignedUploadUrl(p);if(error)throw Error('Gagal menyiapkan unggahan: '+error.message);r.json({bucket:B,path:p,token:data.token})}));
+/* ---- chat: disimpan per akun (chats, messages, attachments) ---- */
+async function sysFor(mode,aspek,last){let sys=P(mode=='eco'?'eco':mode=='reg'?'reg':'inov');
+ if(mode=='reg'){const w=(last.match(/\p{L}{3,}/gu)||[]).slice(0,12).map(x=>x.toLowerCase());const c=w.length?await all("SELECT sumber,isi FROM regulasi WHERE tsv @@ to_tsquery('simple',$1) ORDER BY ts_rank(tsv,to_tsquery('simple',$1)) DESC LIMIT 8",[w.join(' | ')]):[];return sys+'\n\n# REGULASI (kutipan database)\n'+(c.length?c.map((x,i)=>`[${i+1}] (${x.sumber}) ${x.isi}`).join('\n\n'):'(tidak ada kutipan yang cocok)')}
+ const rows=aspek?await all('SELECT * FROM best_practice WHERE aspek ILIKE $1 ORDER BY id',['%'+aspek+'%']):await all('SELECT * FROM best_practice ORDER BY id');
+ return sys+'\n\n# DATABASE BEST PRACTICE'+(aspek?` (aspek ${aspek})`:' (semua aspek)')+`, ${rows.length} program\n`+(rows.map(x=>`- [${x.aspek} | ${x.perusahaan} | ${x.tahun||'-'}] ${x.program}: ${x.deskripsi}`).join('\n').slice(0,120000)||'(kosong)')}
+const rmChat=async id=>{const ps=(await all('SELECT path FROM attachments WHERE chat_id=$1',[id])).map(a=>a.path);await pool.query('DELETE FROM chats WHERE id=$1',[id]);await rmFiles(ps)};
+const own=(q,id)=>Number.isInteger(+id)?one('SELECT * FROM chats WHERE id=$1 AND user_id=$2',[+id,q.user.id]):null;
+app.get('/api/chats',U,W(async(q,r)=>r.json(await all('SELECT id,mode,title,updated_at FROM chats WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 200',[q.user.id]))));
+app.get('/api/chats/:id',U,W(async(q,r)=>{const c=await own(q,q.params.id);if(!c)return r.status(404).json({error:'Chat tidak ditemukan'});
+ r.json({chat:c,messages:await all('SELECT role,text,created_at FROM messages WHERE chat_id=$1 ORDER BY id',[c.id]),files:await all('SELECT id,name,size FROM attachments WHERE chat_id=$1 ORDER BY id',[c.id])})}));
+app.patch('/api/chats/:id',U,W(async(q,r)=>{const c=await own(q,q.params.id);if(!c)return r.status(404).json({error:'Chat tidak ditemukan'});await pool.query('UPDATE chats SET title=$1 WHERE id=$2',[String(q.body.title||'').slice(0,80)||c.title,c.id]);r.json({ok:1})}));
+app.delete('/api/chats/:id',U,W(async(q,r)=>{const c=await own(q,q.params.id);if(!c)return r.status(404).json({error:'Chat tidak ditemukan'});await rmChat(c.id);r.json({ok:1})}));
+app.post('/api/chat',U,up.array('files'),G(1),W(async(q,r)=>{const {chatId,mode,aspek,text}=JSON.parse(q.body.payload);if(!String(text||'').trim())throw Error('Pesan kosong');
+ let chat=chatId?await own(q,chatId):null,isNew=false;if(chatId&&!chat)return r.status(404).json({error:'Chat tidak ditemukan'});
+ if(!chat&&!['inov','eco','reg'].includes(mode))throw Error('Mode chat tidak dikenal');
+ const now=Date.now(),atts=[];
+ for(const f of q.files){if(f.ref)atts.push({name:f.originalname,mime:f.mimetype,size:f.size,path:f.ref});
+  else{const p=`u/${q.user.id}/${crypto.randomUUID()}${safeExt(f.originalname)}`,{error}=await stg().upload(p,f.buffer,{contentType:f.mimetype||'application/octet-stream'});if(error){await rmFiles(atts.map(a=>a.path));throw Error('Gagal menyimpan lampiran: '+error.message)}atts.push({name:f.originalname,mime:f.mimetype,size:f.size,path:p})}}
+ let umid;const attIds=[];
+ try{await tx(async c=>{if(!chat){chat=await one('INSERT INTO chats(user_id,mode,title,aspek,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5) RETURNING *',[q.user.id,mode,S(text).trim().slice(0,40),aspek||'',now],c);isNew=true}
+   umid=(await one('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4) RETURNING id',[chat.id,'user',S(text),now],c)).id;
+   for(const a of atts)attIds.push((await one('INSERT INTO attachments(chat_id,name,mime,size,path) VALUES($1,$2,$3,$4,$5) RETURNING id',[chat.id,a.name,a.mime,a.size,a.path],c)).id)})}
+ catch(e){await rmFiles(atts.map(a=>a.path));throw e}
+ try{const hist=(await all('SELECT role,text FROM messages WHERE chat_id=$1 ORDER BY id DESC LIMIT 30',[chat.id])).reverse(),
+   files=await Promise.all((await all('SELECT * FROM attachments WHERE chat_id=$1 ORDER BY id',[chat.id])).map(async a=>({originalname:a.name,mimetype:a.mime,buffer:await dl(a.path)})));
+  const reply=await ai(await sysFor(chat.mode,aspek??chat.aspek,text),hist,await toParts(files),{tier:chat.mode=='reg'?'lo':'hi'});
+  await tx(async c=>{await c.query('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4)',[chat.id,'assistant',S(reply),Date.now()]);await c.query('UPDATE chats SET updated_at=$1,aspek=$2 WHERE id=$3',[Date.now(),aspek??chat.aspek??'',chat.id])});
+  r.json({chatId:chat.id,title:chat.title,reply})}
+ catch(e){if(isNew)await rmChat(chat.id);else{await pool.query('DELETE FROM messages WHERE id=$1',[umid]);if(attIds.length){await pool.query('DELETE FROM attachments WHERE id=ANY($1::int[])',[attIds]);await rmFiles(atts.map(a=>a.path))}}throw e}}));
+/* ---- smart review ---- */
+app.post('/api/review',U,up.array('files'),G(0),W(async(q,r)=>{const {aspek,point,hints}=JSON.parse(q.body.payload);
+ const o=jp(await ai(P('review'),[{role:'user',text:`Aspek: ${aspek}\nPoin kriteria: ${point}\nPoin yang harus diperiksa:\n${(hints||[]).map(h=>'- '+h).join('\n')||'- (umum)'}`}],await toParts(q.files),{tier:'lo',json:1}));r.json({skor:null,ringkasan:o.ringkasan,temuan:o.temuan||[]})}));
+/* ---- narasi simpel: tulis ulang isian, teks yang perlu diupdate berwarna merah (.docx) ---- */
+function buildDocx(d){const tr=(t,m,b,z)=>new D.TextRun({text:String(t||''),color:m?'FF0000':undefined,bold:!!b,size:z||20}),pa=rs=>new D.Paragraph({children:rs}),W_=(n)=>({size:n,type:D.WidthType.PERCENTAGE}),cell=(ps,n)=>new D.TableCell({width:W_(n),children:ps});
+ const ch=[pa([tr(d.perusahaan,0,1,26)]),pa([tr(d.periode,1,0,22)]),pa([tr(d.aspek,0,1,24)])];
+ for(const s of d.sections||[]){ch.push(new D.Paragraph({heading:D.HeadingLevel.HEADING_2,spacing:{before:300},children:[tr(s.judul,0,1,24)]}));
+  ch.push(new D.Table({width:W_(100),rows:[new D.TableRow({tableHeader:true,children:['#','Kriteria','Isian Perusahaan','Lampiran'].map((h,i)=>cell([pa([tr(h,0,1)])],[6,30,44,20][i]))}),...(s.rows||[]).map(r=>new D.TableRow({children:[cell([pa([tr(r.no)])],6),cell([pa([tr(r.kriteria)])],30),cell([pa((r.isian||[]).map(x=>tr(x.t,x.m)))],44),cell((r.lampiran||[]).length?r.lampiran.map(l=>pa([tr('- '+l)])):[pa([])],20)]}))]}))}
+ return D.Packer.toBuffer(new D.Document({sections:[{children:ch}]}))}
+app.post('/api/narasi',U,up.array('files'),G(0),W(async(q,r)=>{const d=jp(await ai(P('narasi'),[{role:'user',text:'Proses Matriks Submisi terlampir.'}],await toParts(q.files),{tier:'lo',json:1}));
+ r.set({'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','content-disposition':'attachment; filename="narasi-simpel-2027.docx"'}).send(await buildDocx(d))}));
+/* ---- hasil absolut -> excel template ---- */
+app.post('/api/absolut',U,up.array('files'),G(0),W(async(q,r)=>{const aspek=q.body.aspek||'',kh=/kehati/i.test(aspek);
+ const d=jp(await ai(P('absolut'),[{role:'user',text:`Aspek: ${aspek}${kh?' (gunakan index)':''}`}],await toParts(q.files),{tier:'lo',json:1}));
+ const head=['Nama Program'];YEARS.forEach(y=>head.push(...(kh?['Index '+y]:['Absolut '+y,'Anggaran '+y,'Penghematan '+y])));
+ const rows=(d.programs||[]).map(p=>[p.nama,...YEARS.flatMap(y=>{const v=p.tahun?.[y]||{};return kh?[+v.index||0]:[+v.absolut||0,+v.anggaran||0,+v.penghematan||0]})]);
+ const ws=XLSX.utils.aoa_to_sheet([['Aspek '+aspek],head,...rows]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Hasil Absolut');
+ r.set({'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','content-disposition':'attachment; filename="hasil-absolut.xlsx"'}).send(XLSX.write(wb,{type:'buffer',bookType:'xlsx'}))}));
+/* ---- admin: best practice & regulasi (drag and drop) ---- */
+const nk=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k.toLowerCase().replace(/[^a-z]/g,''),v]));
+app.post('/api/admin/bestpractice',A,up.array('files'),G(0),W(async(q,r)=>{let n=0;
+ for(const f of q.files){let rows=[];const x=/\.(xlsx?|csv)$/i.test(f.originalname);
+  if(x){const wb=XLSX.read(f.buffer);for(const s of wb.SheetNames){const js=XLSX.utils.sheet_to_json(wb.Sheets[s],{defval:''}).map(nk);if(js[0]&&'aspek' in js[0]&&('program' in js[0]||'namaprogram' in js[0]))rows.push(...js.map(o=>[o.aspek,o.perusahaan||o.namaperusahaan,o.program||o.namaprogram,o.deskripsi||o.deskripsiprogram,+o.tahun||null]))}}
+  if(!rows.length){const t=await fullText(f);for(let i=0;i<t.length;i+=14000){const a=jp(await ai(P('parse_bp'),[{role:'user',text:t.slice(i,i+14000)}],[],{tier:'lo',json:1}));rows.push(...a.map(o=>[o.aspek,o.perusahaan,o.program,o.deskripsi,+o.tahun||null]))}}
+  rows=rows.filter(v=>S(v[2]).trim());if(!rows.length)continue;
+  n+=(await pool.query('INSERT INTO best_practice(aspek,perusahaan,program,deskripsi,tahun) SELECT * FROM unnest($1::text[],$2::text[],$3::text[],$4::text[],$5::int[]) ON CONFLICT DO NOTHING',[0,1,2,3].map(i=>rows.map(v=>S(v[i]))).concat([rows.map(v=>Math.trunc(+v[4]||0))]))).rowCount}
+ r.json({msg:`${n} program baru masuk ke database`})}));
+app.post('/api/admin/regulasi',A,up.array('files'),G(0),W(async(q,r)=>{let n=0;
+ for(const f of q.files){const t=S(await fullText(f)).replace(/\s+/g,' '),cs=[];for(let i=0;i<t.length;i+=1100)cs.push(t.slice(i,i+1300));
+  if(cs.length){await pool.query('INSERT INTO regulasi(sumber,isi) SELECT $1::text,unnest($2::text[])',[S(f.originalname),cs]);n+=cs.length}}
+ r.json({msg:`${n} potongan regulasi tersimpan`})}));
+app.get('/api/admin/stats',A,W(async(q,r)=>r.json({bp:await all('SELECT aspek,COUNT(*)::int n FROM best_practice GROUP BY aspek ORDER BY aspek'),reg:await all('SELECT sumber,COUNT(*)::int n FROM regulasi GROUP BY sumber ORDER BY sumber')})));
+app.delete('/api/admin/:t',A,W(async(q,r)=>{await pool.query(q.params.t=='regulasi'?'DELETE FROM regulasi':'DELETE FROM best_practice');r.json({ok:1})}));
+app.use(express.static(path.join(__dirname,'public')));
+app.use((e,q,r,n)=>r.status(e.code=='LIMIT_FILE_SIZE'?413:500).json({error:e.code=='LIMIT_FILE_SIZE'?'File terlalu besar (maks 25 MB)':e.message}));
+/* di Vercel, app ini dipanggil lewat api/index.js; server hanya dinyalakan sendiri saat dijalankan lokal */
+if(!process.env.VERCEL)app.listen(process.env.PORT||3000,()=>console.log('PROPER Hub jalan di http://localhost:'+(process.env.PORT||3000)+' | API key terbaca: '+KEYS.length));
+module.exports=app;
