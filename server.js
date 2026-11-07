@@ -87,9 +87,12 @@ app.get('/api/config',(q,r)=>r.json({url:process.env.SUPABASE_URL,anon:process.e
 app.post('/api/upload-url',U,W(async(q,r)=>{const {name,size}=q.body||{};if(!(size>0)||size>MAXF)return r.status(400).json({error:'Ukuran berkas maksimal 25 MB'});
  const p=`u/${q.user.id}/${crypto.randomUUID()}${safeExt(name)}`,{data,error}=await stg().createSignedUploadUrl(p);if(error)throw Error('Gagal menyiapkan unggahan: '+error.message);r.json({bucket:B,path:p,token:data.token})}));
 /* ---- chat: disimpan per akun (chats, messages, attachments) ---- */
+/* dropdown aspek memakai singkatan (Kehati, LB3, Comdev, ...); di sini dicocokkan ke nama lengkap di kolom Aspek */
+const ALIAS={'air & bpa':['air'],'lb3':['limbah b3','lb3'],'kehati':['keanekaragaman','kehati'],'comdev':['community','pemberdayaan','comdev'],'non b3':['non b3','non-b3'],'sampah':['sampah','3r']};
+const pats=a=>(ALIAS[String(a).trim().toLowerCase()]||[String(a).trim()]).map(x=>'%'+x+'%');
 async function sysFor(mode,aspek,last){let sys=P(mode=='eco'?'eco':mode=='reg'?'reg':'inov');
  if(mode=='reg'){const w=(last.match(/\p{L}{3,}/gu)||[]).slice(0,12).map(x=>x.toLowerCase());const c=w.length?await all("SELECT sumber,isi FROM regulasi WHERE tsv @@ to_tsquery('simple',$1) ORDER BY ts_rank(tsv,to_tsquery('simple',$1)) DESC LIMIT 8",[w.join(' | ')]):[];return sys+'\n\n# REGULASI (kutipan database)\n'+(c.length?c.map((x,i)=>`[${i+1}] (${x.sumber}) ${x.isi}`).join('\n\n'):'(tidak ada kutipan yang cocok)')}
- const rows=aspek?await all('SELECT * FROM best_practice WHERE aspek ILIKE $1 ORDER BY id',['%'+aspek+'%']):await all('SELECT * FROM best_practice ORDER BY id');
+ const rows=aspek?await all('SELECT * FROM best_practice WHERE aspek ILIKE ANY($1::text[]) ORDER BY id',[pats(aspek)]):await all('SELECT * FROM best_practice ORDER BY id');
  return sys+'\n\n# DATABASE BEST PRACTICE'+(aspek?` (aspek ${aspek})`:' (semua aspek)')+`, ${rows.length} program\n`+(rows.map(x=>`- [${x.aspek} | ${x.perusahaan} | ${x.tahun||'-'}] ${x.program}: ${x.deskripsi}`).join('\n').slice(0,120000)||'(kosong)')}
 const rmChat=async id=>{const ps=(await all('SELECT path FROM attachments WHERE chat_id=$1',[id])).map(a=>a.path);await pool.query('DELETE FROM chats WHERE id=$1',[id]);await rmFiles(ps)};
 const own=(q,id)=>Number.isInteger(+id)?one('SELECT * FROM chats WHERE id=$1 AND user_id=$2',[+id,q.user.id]):null;
