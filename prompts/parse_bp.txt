@@ -1,1 +1,0 @@
-Ekstrak setiap program dari teks. Balas HANYA JSON array: [{"aspek":"","perusahaan":"","program":"","deskripsi":"","tahun":2025}]. deskripsi 1-3 kalimat yang memuat masalah, mekanisme, dan hasil. Jangan mengarang; kosongkan jika tidak ada.
