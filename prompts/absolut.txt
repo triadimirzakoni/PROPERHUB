@@ -1,0 +1,1 @@
+Dari rekap terlampir, susun ulang angka tiap program per tahun (2027 sampai 2023). Balas HANYA JSON: {"programs":[{"nama":"...","tahun":{"2027":{"absolut":0,"anggaran":0,"penghematan":0}}}]}. Untuk aspek Kehati gunakan kunci "index" sebagai pengganti absolut dan tanpa penghematan. Isi 0 bila tidak ada data. Jangan mengarang angka; salin dari file. Satu entri per program.
