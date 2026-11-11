@@ -26,7 +26,7 @@ const jpg=(c,q)=>new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.array
 async function squeezePdf(buf,q,dim,strip,cb){await loadScript(PLIB);const {PDFDocument,PDFName,PDFRawStream,PDFArray,PDFBool}=PDFLib,N=n=>PDFName.of(n);
  const doc=await PDFDocument.load(buf,{ignoreEncryption:true,updateMetadata:false}),ctx=doc.context;
  const all=ctx.enumerateIndirectObjects().filter(([r,o])=>o instanceof PDFRawStream&&o.dict.get(N('Subtype'))===N('Image'));
- const masks=new Set();all.forEach(([r,o])=>{const m=o.dict.get(N('SMask'));if(m)masks.add(String(m))});
+ const masks=new Set();all.forEach(([r,o])=>{const m=o.dict.get(N('SMask'));if(m)masks.add(String(m))});const real=all.filter(([r])=>!masks.has(String(r))).length;
  let n=0,k=0;
  for(const [ref,o] of all){cb&&cb(++k/all.length);const d=o.dict;
   try{if(masks.has(String(ref))||d.has(N('Mask'))||d.has(N('Decode'))||d.lookup(N('ImageMask'))===PDFBool.True||o.contents.length<6000)continue;
@@ -49,7 +49,7 @@ async function squeezePdf(buf,q,dim,strip,cb){await loadScript(PLIB);const {PDFD
    const sm=d.get(N('SMask'));if(sm)nd.set(N('SMask'),sm);
    ctx.assign(ref,PDFRawStream.of(nd,bytes));n++}catch(e){/* gambar yang tidak bisa diproses dibiarkan asli */}}
  if(strip){doc.catalog.delete(N('Metadata'));doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setProducer('');doc.setCreator('')}
- return{bytes:await doc.save({useObjectStreams:true}),imgs:n,total:all.length}}
+ return{bytes:await doc.save({useObjectStreams:true}),imgs:n,total:real}}
 async function run(it){const buf=new Uint8Array(await it.file.arrayBuffer()),mx=+$('#mx').value*($('#mu').value=='MB'?1048576:1024),strip=$('#mt').checked;let q=+$('#q').value,d=+$('#d').value,best=null,fit=!mx;it.note='';
  for(let t=0;t<5;t++){const r=await squeezePdf(buf,q,d,strip,p=>{it.p=Math.round((t+p)/5*100);paint()});if(!best||r.bytes.length<best.bytes.length)best=r;if(!mx||r.bytes.length<=mx){fit=true;break}q=Math.max(.25,q-.12);d=Math.round(d*.75);it.note='kualitas gambar diturunkan otomatis'}
  it.miss=!fit;if(best.bytes.length>=buf.length){it.keep=true;it.note='';return{blob:it.file,imgs:0,total:best.total}}it.keep=false;return{blob:new Blob([best.bytes],{type:'application/pdf'}),imgs:best.imgs,total:best.total}}

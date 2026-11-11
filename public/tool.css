@@ -89,3 +89,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}input[type=number],select{wi
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:4px}
 .th{border:2px solid var(--ln);border-radius:12px;padding:4px;cursor:pointer;text-align:center;font-size:12px;transition:.2s;background:var(--s2)}.th.on{border-color:var(--ac);background:var(--ac2)}.th canvas{width:100%;height:auto;border-radius:8px;display:block}
 .mdl{position:fixed;inset:0;background:#0007;backdrop-filter:blur(6px);display:grid;place-items:center;z-index:9;padding:16px}.mdl>div{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--base);border:1px solid var(--ln);border-radius:20px;padding:18px;animation:up .35s cubic-bezier(.2,.8,.2,1)}
+
+/* ---- perbaikan bentrok & glitch (dipakai semua alat Ruang Praktis) ---- */
+[hidden]{display:none!important}
+.st:not(.row){display:block;padding:0;gap:0}
+a.bt,a.bt:hover{text-decoration:none}
+.tl>*,.panel,.card,.drop,#drop,.list,.pb,.meta{min-width:0}
+@media(max-width:860px){.tl{grid-template-columns:minmax(0,1fr)}}
+canvas,img{max-width:100%}
+.row{flex-wrap:wrap}
+.panel .row input[type=number]{flex:1;min-width:0}
+.presets>.bt{justify-content:center}
+@media(max-width:480px){.pv{grid-template-columns:1fr}}

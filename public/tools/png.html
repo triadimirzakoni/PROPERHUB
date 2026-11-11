@@ -109,7 +109,10 @@ async function encQ(r,k,dith){
 function render(bmp,sc){const w=Math.max(1,Math.round(bmp.width*sc)),h=Math.max(1,Math.round(bmp.height*sc)),c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,w,h);return{w,h,d:x.getImageData(0,0,w,h).data}}
 const enc=(r,k,di)=>k===0?encLossless(r):encQ(r,k,di);
-async function proc(it,S,g){
+async function proc(it,S,g){const r0=await proc0(it,S,g);
+  if(r0&&!r0.miss&&!S.cmyk&&S.sc>=1&&it.file.type=='image/png'&&r0.b.length>=it.file.size)return{b:new Uint8Array(await it.file.arrayBuffer()),w:it.bmp.width,h:it.bmp.height,k:0,note:'file asli dipertahankan (hasil tidak lebih kecil)'};
+  return r0}
+async function proc0(it,S,g){
   if(S.cmyk){const r=render(it.bmp,1);return{b:await encLossless(r),w:r.w,h:r.h,k:0}}
   let sc=S.sc,tries=0,best;
   for(;;){const r=render(it.bmp,sc);
