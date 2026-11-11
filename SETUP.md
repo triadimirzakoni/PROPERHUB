@@ -83,7 +83,7 @@ Melihat isi database: Dashboard Supabase, Table Editor. Reset: hapus isi tabel d
 - Error koneksi database / "ENOTFOUND" / "timeout": pastikan `DATABASE_URL` memakai Transaction pooler (port 6543), password benar, dan project Supabase tidak sedang di-pause.
 - "relation ... does not exist": `schema.sql` belum dijalankan di SQL Editor.
 - Unggah berkas besar gagal: pastikan bucket `uploads` ada (dibuat oleh `schema.sql`) dan `SUPABASE_ANON_KEY` terisi.
-- Proses AI terputus di tengah: fungsi Vercel dibatasi 60 detik (diatur di `vercel.json`); pecah dokumen yang sangat besar.
+- Proses AI terputus di tengah: fungsi Vercel dibatasi 300 detik (diatur di `vercel.json`, batas maksimum paket Hobby). Kalau Vercel menolak deploy karena `maxDuration`, turunkan angkanya jadi 60. Pecah dokumen yang sangat besar.
 - "Semua slot AI sedang kena limit": tunggu 1 menit, atau tunggu reset harian, atau tambah key dari project Google lain.
 - File ditolak: batas 25 MB per file.
 

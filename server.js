@@ -26,20 +26,24 @@ const L=n=>(process.env[n]||'').split(',').map(s=>s.trim()).filter(Boolean);
 const MODELS={hi:L('MODELS_HI').length?L('MODELS_HI'):['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'],lo:L('MODELS_LO').length?L('MODELS_LO'):['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash']};
 const cool=new Map();let rr=0;
 const toMidnightPT=()=>{const p=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));return 864e5-(p.getHours()*36e5+p.getMinutes()*6e4+p.getSeconds()*1e3)};
-const post=async(url,h,b)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||r.statusText);e.status=r.status;e.detail=JSON.stringify(d.error||'');throw e}return d};
+const post=async(url,h,b,signal)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b),signal});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||r.statusText);e.status=r.status;e.detail=JSON.stringify(d.error||'');throw e}return d};
 const PROV={
- gemini:(key,sys,ms,parts,model,json)=>post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{'x-goog-api-key':key},{system_instruction:{parts:[{text:sys}]},...(json?{generationConfig:{responseMimeType:'application/json'}}:{}),contents:ms.map((m,i)=>({role:m.role=='user'?'user':'model',parts:[{text:m.text},...(i==ms.length-1?parts.map(p=>p.text?{text:p.text}:{inline_data:{mime_type:p.mime,data:p.data}}):[])]}))}).then(d=>(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')),
- anthropic:(key,sys,ms,parts,model)=>post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01'},{model,max_tokens:8000,system:sys,messages:ms.map((m,i)=>({role:m.role,content:i==ms.length-1&&parts.length?[...parts.map(p=>p.text?{type:'text',text:p.text}:{type:p.mime=='application/pdf'?'document':'image',source:{type:'base64',media_type:p.mime,data:p.data}}),{type:'text',text:m.text}]:m.text}))}).then(d=>d.content.map(c=>c.text||'').join(''))};
+ gemini:(key,sys,ms,parts,model,json,signal)=>post(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{'x-goog-api-key':key},{system_instruction:{parts:[{text:sys}]},...(json?{generationConfig:{responseMimeType:'application/json'}}:{}),contents:ms.map((m,i)=>({role:m.role=='user'?'user':'model',parts:[{text:m.text},...(i==ms.length-1?parts.map(p=>p.text?{text:p.text}:{inline_data:{mime_type:p.mime,data:p.data}}):[])]}))},signal).then(d=>(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')),
+ anthropic:(key,sys,ms,parts,model,json,signal)=>post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01'},{model,max_tokens:8000,system:sys,messages:ms.map((m,i)=>({role:m.role,content:i==ms.length-1&&parts.length?[...parts.map(p=>p.text?{type:'text',text:p.text}:{type:p.mime=='application/pdf'?'document':'image',source:{type:'base64',media_type:p.mime,data:p.data}}),{type:'text',text:m.text}]:m.text}))},signal).then(d=>d.content.map(c=>c.text||'').join(''))};
 /* o.tier: 'hi' = kualitas dulu (3.8 flash, kuota kecil), 'lo' = hemat dulu (flash-lite, kuota besar); o.json = paksa keluaran JSON */
 async function ai(sys,ms,parts=[],o={}){
  if(!KEYS.length)throw Error('API key belum diisi (file .env atau Environment Variables di Vercel)');
- const prov=process.env.PROVIDER||'gemini',models=prov=='gemini'?MODELS[o.tier||'lo']:[process.env.MODEL||'claude-sonnet-5-5'];let err;
+ const prov=process.env.PROVIDER||'gemini',models=prov=='gemini'?MODELS[o.tier||'lo']:[process.env.MODEL||'claude-sonnet-5-5'];let err,lambat=0;
+ const batas=Date.now()+(o.budget||270000),tiap=o.timeout||110000;   /* total < batas fungsi Vercel (300 dtk); satu percobaan maks 110 dtk */
  for(const m of models)for(let i=0;i<KEYS.length;i++){const ki=(rr+i)%KEYS.length,id=ki+'|'+m;if((cool.get(id)||0)>Date.now())continue;
-  try{const out=await PROV[prov](KEYS[ki].v,sys,ms,parts,m,o.json);rr=ki+1;return out}
+  const sisa=batas-Date.now();if(sisa<15000)break;
+  try{const out=await PROV[prov](KEYS[ki].v,sys,ms,parts,m,o.json,AbortSignal.timeout(Math.min(tiap,sisa-3000)));rr=ki+1;return out}
   catch(e){err=e;const t=Date.now();
+   if(e.name=='TimeoutError'||e.name=='AbortError'){lambat++;cool.set(id,t+20000);continue}
    if(e.status==429)cool.set(id,t+(/per ?day|daily/i.test(e.message+(e.detail||''))?toMidnightPT():65000));
    else if(e.status==404||(e.status==400&&/model/i.test(e.message)))cool.set(id,t+36e5);
    else if([403,500,503,529].includes(e.status))cool.set(id,t+15000);else throw e}}
+ if(lambat&&!(err&&err.status==429))throw Error('AI terlalu lama merespons. Coba lagi, atau pilih aspek tertentu / persingkat pertanyaan.');
  throw Error(err&&err.status==429?'Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.':(err?err.message:'Semua slot AI sedang tidak tersedia, coba lagi sebentar'))}
 const jp=s=>JSON.parse(s.slice(s.search(/[\[{]/),Math.max(s.lastIndexOf(']'),s.lastIndexOf('}'))+1));
 /* ---- ekstraksi file; PDF scan dan gambar dibaca (OCR) langsung oleh model multimodal ---- */
@@ -90,10 +94,18 @@ app.post('/api/upload-url',U,W(async(q,r)=>{const {name,size}=q.body||{};if(!(si
 /* dropdown aspek memakai singkatan (Kehati, LB3, Comdev, ...); di sini dicocokkan ke nama lengkap di kolom Aspek */
 const ALIAS={'air & bpa':['air'],'lb3':['limbah b3','lb3'],'kehati':['keanekaragaman','kehati'],'comdev':['community','pemberdayaan','comdev'],'non b3':['non b3','non-b3'],'sampah':['sampah','3r']};
 const pats=a=>(ALIAS[String(a).trim().toLowerCase()]||[String(a).trim()]).map(x=>'%'+x+'%');
+const stop=new Set('yang dan untuk dengan pada dari atau agar bagaimana apakah ada bisa saya kami kita program inovasi ide'.split(' '));
+function relevan(rows,last,cap){const w=(String(last).toLowerCase().match(/\p{L}{4,}/gu)||[]).filter(x=>!stop.has(x)).slice(0,14);
+ const sk=r=>{const t=(r.program+' '+r.deskripsi+' '+r.aspek).toLowerCase();return w.reduce((n,x)=>n+(t.includes(x)?1:0),0)};
+ const urut=rows.map((r,i)=>[sk(r),i,r]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);let out=[],tot=0;
+ for(const[,,r]of urut){const l=`- [${r.aspek} | ${r.perusahaan} | ${r.tahun||'-'}] ${r.program}: ${String(r.deskripsi).slice(0,500)}`;if(tot+l.length>cap)break;out.push(l);tot+=l.length+1}
+ return{teks:out.join('\n'),n:out.length,dari:rows.length}}
 async function sysFor(mode,aspek,last){let sys=P(mode=='eco'?'eco':mode=='reg'?'reg':'inov');
  if(mode=='reg'){const w=(last.match(/\p{L}{3,}/gu)||[]).slice(0,12).map(x=>x.toLowerCase());const c=w.length?await all("SELECT sumber,isi FROM regulasi WHERE tsv @@ to_tsquery('simple',$1) ORDER BY ts_rank(tsv,to_tsquery('simple',$1)) DESC LIMIT 8",[w.join(' | ')]):[];return sys+'\n\n# REGULASI (kutipan database)\n'+(c.length?c.map((x,i)=>`[${i+1}] (${x.sumber}) ${x.isi}`).join('\n\n'):'(tidak ada kutipan yang cocok)')}
+ if(mode=='eco')return sys+'\n\n# DATABASE BEST PRACTICE\nTidak ada database best practice yang dilampirkan pada sesi Brainstorm Ecoinovasi ini. Jangan mengklaim sudah mengecek database dan jangan mengarang hasil pengecekan; bila kebaruan perlu diverifikasi, minta pengguna membandingkannya dengan sesi Brainstorm Inovasi.';
  const rows=aspek?await all('SELECT * FROM best_practice WHERE aspek ILIKE ANY($1::text[]) ORDER BY id',[pats(aspek)]):await all('SELECT * FROM best_practice ORDER BY id');
- return sys+'\n\n# DATABASE BEST PRACTICE'+(aspek?` (aspek ${aspek})`:' (semua aspek)')+`, ${rows.length} program\n`+(rows.map(x=>`- [${x.aspek} | ${x.perusahaan} | ${x.tahun||'-'}] ${x.program}: ${x.deskripsi}`).join('\n').slice(0,120000)||'(kosong)')}
+ const rl=relevan(rows,last,45000);
+ return sys+'\n\n# DATABASE BEST PRACTICE'+(aspek?` (aspek ${aspek})`:' (semua aspek)')+`, ${rl.n} program paling relevan dari ${rl.dari}\n`+(rl.teks||'(kosong)')}
 const rmChat=async id=>{const ps=(await all('SELECT path FROM attachments WHERE chat_id=$1',[id])).map(a=>a.path);await pool.query('DELETE FROM chats WHERE id=$1',[id]);await rmFiles(ps)};
 const own=(q,id)=>Number.isInteger(+id)?one('SELECT * FROM chats WHERE id=$1 AND user_id=$2',[+id,q.user.id]):null;
 app.get('/api/chats',U,W(async(q,r)=>r.json(await all('SELECT id,mode,title,updated_at FROM chats WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 200',[q.user.id]))));
@@ -129,13 +141,14 @@ function buildDocx(d){const tr=(t,m,b,z)=>new D.TextRun({text:String(t||''),colo
  return D.Packer.toBuffer(new D.Document({sections:[{children:ch}]}))}
 app.post('/api/narasi',U,up.array('files'),G(0),W(async(q,r)=>{const d=jp(await ai(P('narasi'),[{role:'user',text:'Proses Matriks Submisi terlampir.'}],await toParts(q.files),{tier:'lo',json:1}));
  r.set({'content-type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','content-disposition':'attachment; filename="narasi-simpel-2027.docx"'}).send(await buildDocx(d))}));
-/* ---- hasil absolut -> excel template ---- */
-app.post('/api/absolut',U,up.array('files'),G(0),W(async(q,r)=>{const aspek=q.body.aspek||'',kh=/kehati/i.test(aspek);
- const d=jp(await ai(P('absolut'),[{role:'user',text:`Aspek: ${aspek}${kh?' (gunakan index)':''}`}],await toParts(q.files),{tier:'lo',json:1}));
- const head=['Nama Program'];YEARS.forEach(y=>head.push(...(kh?['Index '+y]:['Absolut '+y,'Anggaran '+y,'Penghematan '+y])));
- const rows=(d.programs||[]).map(p=>[p.nama,...YEARS.flatMap(y=>{const v=p.tahun?.[y]||{};return kh?[+v.index||0]:[+v.absolut||0,+v.anggaran||0,+v.penghematan||0]})]);
- const ws=XLSX.utils.aoa_to_sheet([['Aspek '+aspek],head,...rows]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Hasil Absolut');
- r.set({'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','content-disposition':'attachment; filename="hasil-absolut.xlsx"'}).send(XLSX.write(wb,{type:'buffer',bookType:'xlsx'}))}));
+/* ---- hasil absolut -> tabel Excel per aspek (kolom, satuan Rp, SDGs, format angka) ---- */
+const {buatAbsolut}=require('./lib/absolut');
+app.post('/api/absolut',U,up.array('files'),G(0),W(async(q,r)=>{const kode=String(q.body.aspek||'').slice(0,40),nama=String(q.body.nama||kode).slice(0,120),teksTitik=q.body.angka!='excel';
+ if(!q.files.length)return r.status(400).json({error:'Pilih file rekap terlebih dahulu'});
+ const d=jp(await ai(P('absolut'),[{role:'user',text:`Aspek: ${kode}${nama&&nama!=kode?' ('+nama+')':''}`}],await toParts(q.files),{tier:'lo',json:1}));
+ const buf=await buatAbsolut({kode,nama,programs:d.programs||[],years:YEARS,teksTitik});
+ r.set({'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','content-disposition':'attachment; filename="hasil-absolut.xlsx"'}).send(buf)}));
+
 /* ---- admin: best practice & regulasi (drag and drop) ---- */
 const nk=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k.toLowerCase().replace(/[^a-z]/g,''),v]));
 app.post('/api/admin/bestpractice',A,up.array('files'),G(0),W(async(q,r)=>{let n=0;

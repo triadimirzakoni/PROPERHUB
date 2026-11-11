@@ -1,1 +1,12 @@
-Dari rekap terlampir, susun ulang angka tiap program per tahun (2027 sampai 2023). Balas HANYA JSON: {"programs":[{"nama":"...","tahun":{"2027":{"absolut":0,"anggaran":0,"penghematan":0}}}]}. Untuk aspek Kehati gunakan kunci "index" sebagai pengganti absolut dan tanpa penghematan. Isi 0 bila tidak ada data. Jangan mengarang angka; salin dari file. Satu entri per program.
+Dari rekap terlampir, susun ulang angka tiap program per tahun (2027, 2026, 2025, 2024, 2023). Balas HANYA JSON valid tanpa teks lain, dengan bentuk persis:
+{"programs":[{"nama":"...","bagian":"a","jenis":"","baris":[{"kategori":"","satuan":"","t":{"2027":[absolut,anggaran,penghematan],"2026":[...],"2025":[...],"2024":[...],"2023":[...]}}]}]}
+
+Aturan:
+1. Satu entri per program. Nama program disalin persis dari file.
+2. "bagian": a = proses produksi, b = fasilitas pendukung yang berkaitan dengan produksi, c = kegiatan lain yang tidak berkaitan dengan proses produksi, d = berkontribusi ke Comdev / pemberdayaan masyarakat. Ambil dari file bila ada; bila tidak jelas isi "a".
+3. "baris": satu objek per parameter. Program dengan lebih dari satu parameter (misalnya emisi GRK dan SOx/NOx/PM10, atau BPA dengan Ton M&L, BOD, COD, TOC) punya beberapa objek, masing-masing dengan nilainya sendiri. Program dengan satu parameter punya satu objek.
+4. "t": tiap tahun berisi tiga angka berurutan [absolut, anggaran, penghematan]. Isi 0 bila tidak ada data. Untuk aspek Kehati tiap tahun hanya [index].
+5. Anggaran dan penghematan harus dalam RUPIAH PENUH (bukan juta rupiah). Bila file menyebut juta rupiah, kalikan 1.000.000. Angka ditulis sebagai angka JSON biasa dengan titik desimal, tanpa pemisah ribuan, tanpa teks satuan.
+6. "kategori" dan "satuan" disalin dari file bila ada; bila tidak ada isi "". Arti "kategori" menurut aspek: Emisi = kategori emisi (GRK / Konvensional (NOx) dst), Limbah B3 dan Limbah Non B3 = jenis limbah beserta kodenya, Sampah = jenis sampah. Aspek lain kosongkan.
+7. "jenis" hanya untuk aspek Air & BPA: isi "air" untuk program efisiensi/penghematan air (satuan m3) dan "bpa" untuk program penurunan beban pencemar air (satuan Ton M&L, BOD, COD, TOC). Aspek lain kosongkan.
+8. Jangan mengarang angka; salin dari file. Jangan menghitung ulang penghematan.
