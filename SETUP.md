@@ -84,6 +84,7 @@ Melihat isi database: Dashboard Supabase, Table Editor. Reset: hapus isi tabel d
 - "relation ... does not exist": `schema.sql` belum dijalankan di SQL Editor.
 - Unggah berkas besar gagal: pastikan bucket `uploads` ada (dibuat oleh `schema.sql`) dan `SUPABASE_ANON_KEY` terisi.
 - Proses AI terputus di tengah: fungsi Vercel dibatasi 300 detik (diatur di `vercel.json`, batas maksimum paket Hobby). Kalau Vercel menolak deploy karena `maxDuration`, turunkan angkanya jadi 60. Pecah dokumen yang sangat besar.
+- AI lambat atau gagal terus: buka Panel Admin, klik "Cek koneksi AI". Tabelnya menunjukkan tiap model: OK atau gagal, berapa detik, dan alasannya. Model yang tidak merespons dalam 35 detik otomatis dilewati, dan jawaban chat muncul bertahap. Mode berpikir model diatur rendah supaya cepat; ubah lewat Environment Variable `AI_THINK` (`minimal`, `low`, `medium`, `high`, atau `off` untuk mematikan setelan).
 - "Semua slot AI sedang kena limit": tunggu 1 menit, atau tunggu reset harian, atau tambah key dari project Google lain.
 - File ditolak: batas 25 MB per file.
 
