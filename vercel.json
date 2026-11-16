@@ -1,6 +1,9 @@
 {
   "framework": null,
   "outputDirectory": "public",
+  "regions": [
+    "sin1"
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

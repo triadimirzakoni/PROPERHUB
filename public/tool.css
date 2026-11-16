@@ -101,3 +101,6 @@ canvas,img{max-width:100%}
 .panel .row input[type=number]{flex:1;min-width:0}
 .presets>.bt{justify-content:center}
 @media(max-width:480px){.pv{grid-template-columns:1fr}}
+
+.card.seen{animation:none}
+.bar i{transition:width .35s ease}

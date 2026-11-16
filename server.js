@@ -1,7 +1,7 @@
 require('dotenv').config();
 const crypto=require('crypto'),path=require('path'),fs=require('fs');
 const express=require('express'),multer=require('multer'),XLSX=require('xlsx'),mammoth=require('mammoth'),pdf=require('pdf-parse/lib/pdf-parse.js');
-const {Pool,types}=require('pg'),{createClient}=require('@supabase/supabase-js'),{gemini,NOTHINK}=require('./lib/gemini');
+const {Pool,types}=require('pg'),{createClient}=require('@supabase/supabase-js'),{gemini,NOTHINK}=require('./lib/gemini'),{hedge}=require('./lib/hedge');
 types.setTypeParser(20,Number); /* bigint dikembalikan sebagai angka biasa */
 const W=f=>(q,r)=>Promise.resolve(f(q,r)).catch(e=>r.status(e.status&&e.status<600?e.status:500).json({error:e.message}));
 const app=express(),up=multer({storage:multer.memoryStorage(),limits:{fileSize:25*1024*1024}});
@@ -28,24 +28,36 @@ const cool=new Map();let rr=0;
 const toMidnightPT=()=>{const p=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));return 864e5-(p.getHours()*36e5+p.getMinutes()*6e4+p.getSeconds()*1e3)};
 const post=async(url,h,b,signal)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b),signal});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||r.statusText);e.status=r.status;e.detail=JSON.stringify(d.error||'');throw e}return d};
 const anthropic=(key,sys,ms,parts,model,signal)=>post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01'},{model,max_tokens:8000,system:sys,messages:ms.map((m,i)=>({role:m.role,content:i==ms.length-1&&parts.length?[...parts.map(p=>p.text?{type:'text',text:p.text}:{type:p.mime=='application/pdf'?'document':'image',source:{type:'base64',media_type:p.mime,data:p.data}}),{type:'text',text:m.text}]:m.text}))},signal).then(d=>d.content.map(c=>c.text||'').join(''));
-/* o.tier: 'hi' = kualitas dulu (3.8 flash, kuota kecil), 'lo' = hemat dulu (flash-lite, kuota besar); o.json = paksa keluaran JSON; o.onDelta = terima potongan jawaban (streaming) */
+/* o.tier: 'hi' = kualitas dulu (3.8 flash), 'lo' = hemat dulu (flash-lite); o.json = paksa JSON; o.onDelta = potongan jawaban (streaming);
+   o.onEvent = kabar status ({t:'info',x}); o.meta = diisi {model,ttft,attempts,ms}.
+   Model utama dicoba dulu; kalau belum ada token pertama setelah ~8 dtk (atau gagal), model/key lain ikut balapan, yang pertama menjawab menang. */
+async function aiClaude(sys,ms,parts,o){let err;const model=process.env.MODEL||'claude-sonnet-5-5';
+ for(let i=0;i<KEYS.length;i++){const ki=(rr+i)%KEYS.length,id=ki+'|'+model;if((cool.get(id)||0)>Date.now())continue;
+  try{const out=await anthropic(KEYS[ki].v,sys,ms,parts,model,AbortSignal.timeout(110000));if(o.onDelta)o.onDelta(out);rr=ki+1;return out}
+  catch(e){err=e;if(e.status==429)cool.set(id,Date.now()+65000);else if([403,500,503,529].includes(e.status)||e.name=='TimeoutError')cool.set(id,Date.now()+15000);else throw e}}
+ throw Error(err&&err.status==429?'Semua slot AI sedang kena limit. Coba lagi sekitar 1 menit.':(err?err.message:'Semua slot AI sedang tidak tersedia'))}
 async function ai(sys,ms,parts=[],o={}){
  if(!KEYS.length)throw Error('API key belum diisi (file .env atau Environment Variables di Vercel)');
- const prov=process.env.PROVIDER||'gemini',models=prov=='gemini'?MODELS[o.tier||'lo']:[process.env.MODEL||'claude-sonnet-5-5'];let err,lambat=0,sent=false;
- const batas=Date.now()+(o.budget||270000);   /* total < batas fungsi Vercel (300 dtk) */
- for(const m of models)for(let i=0;i<KEYS.length;i++){const ki=(rr+i)%KEYS.length,id=ki+'|'+m;if((cool.get(id)||0)>Date.now())continue;
-  const sisa=batas-Date.now();if(sisa<12000)break;
-  try{const out=prov=='gemini'?await gemini({key:KEYS[ki].v,model:m,sys,ms,parts,json:o.json,onDelta:o.onDelta?x=>{sent=true;o.onDelta(x)}:null,firstMs:o.firstMs||35000,totalMs:Math.min(o.timeout||240000,sisa-3000),think:process.env.AI_THINK=='off'?null:(process.env.AI_THINK||undefined)}):await anthropic(KEYS[ki].v,sys,ms,parts,m,AbortSignal.timeout(Math.min(o.timeout||110000,sisa-3000)));rr=ki+1;return out}
-  catch(e){err=e;const t=Date.now();
-   if(e.partial&&e.partial.length>300&&!o.json)return e.partial+'\n\n_(Jawaban terpotong karena koneksi AI terputus. Kirim ulang pertanyaan untuk melengkapi.)_';
-   if(sent)throw e;   /* teks sudah tampil di klien: jangan mulai ulang dari model lain */
-   if(e.name=='TimeoutError'||e.name=='AbortError'){lambat++;cool.set(id,t+(e.kind=='first'?60000:20000));continue}
-   if(e.status==429)cool.set(id,t+(/per ?day|daily/i.test(e.message+(e.detail||''))?toMidnightPT():65000));
-   else if(e.status==404||(e.status==400&&/model/i.test(e.message)))cool.set(id,t+36e5);
-   else if(e.kosong||[403,500,502,503,529].includes(e.status))cool.set(id,t+15000);else throw e}}
- if(lambat&&!(err&&err.status==429))throw Error('AI tidak merespons tepat waktu. Coba kirim lagi; kalau berulang, buka Panel Admin lalu klik "Cek koneksi AI".');
- throw Error(err&&err.status==429?'Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.':(err?err.message:'Semua slot AI sedang tidak tersedia, coba lagi sebentar'))}
-
+ if((process.env.PROVIDER||'gemini')!='gemini')return aiClaude(sys,ms,parts,o);
+ const models=MODELS[o.tier||'lo'],K=KEYS.length,t00=Date.now(),deadline=t00+(o.budget||270000),seen=new Set(),cands=[],ev=o.onEvent||(()=>{});
+ for(let r=0;r<K;r++)for(let mi=0;mi<models.length;mi++){const ki=(rr+r+mi)%K,id=ki+'|'+models[mi];if(seen.has(id)||(cool.get(id)||0)>Date.now())continue;seen.add(id);cands.push({m:models[mi],ki,id})}
+ if(!cands.length)throw Error('Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.');
+ const think=process.env.AI_THINK=='off'?null:(process.env.AI_THINK||undefined);
+ const start=(c,ctrl)=>gemini({key:KEYS[c.ki].v,model:c.m,sys,ms,parts,json:o.json,signal:ctrl.signal,think,onDelta:x=>{if(ctrl.claim()&&o.onDelta)o.onDelta(x)},firstMs:o.firstMs||75000,totalMs:Math.max(8000,deadline-Date.now()-1000)});
+ const fatal=e=>!(e.name=='TimeoutError'||e.status==429||e.status==404||[403,500,502,503,529].includes(e.status)||e.kosong||(e.status==400&&/model|think/i.test(e.message)));
+ const onFail=(c,e)=>{const t=Date.now();
+  if(e.name=='TimeoutError')cool.set(c.id,t+(e.kind=='first'?60000:20000));
+  else if(e.status==429)cool.set(c.id,t+(/per ?day|daily/i.test(e.message+(e.detail||''))?toMidnightPT():65000));
+  else if(e.status==404||(e.status==400&&/model/i.test(e.message)))cool.set(c.id,t+36e5);else cool.set(c.id,t+15000)};
+ try{const res=await hedge({cands,start,hedgeMs:o.hedgeMs||(o.json?12000:8000),maxPar:3,deadline,isFatal:fatal,onFail,onEvent:e=>{
+   if(e.t=='start')ev({t:'info',x:e.hedged?`Model sebelumnya belum merespons, mencoba juga ${e.c.m}…`:`Menghubungi ${e.c.m}…`});
+   else if(e.t=='win'){if(o.meta){o.meta.model=e.c.m;o.meta.ttft=Date.now()-t00}ev({t:'info',x:`Menjawab dengan ${e.c.m}`})}}});
+  rr=res.cand.ki+1;if(o.meta){o.meta.attempts=res.launched;o.meta.ms=Date.now()-t00}return res.value}
+ catch(e){
+  if(e.partial&&e.partial.length>300&&!o.json)return e.partial+'\n\n_(Jawaban terpotong karena koneksi AI terputus. Kirim ulang pertanyaan untuk melengkapi.)_';
+  if(e.name=='TimeoutError')throw Error('AI tidak merespons tepat waktu. Coba kirim lagi; kalau berulang, buka Panel Admin lalu klik "Cek koneksi AI".');
+  if(e.status==429)throw Error('Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.');
+  throw e}}
 const jp=s=>JSON.parse(s.slice(s.search(/[\[{]/),Math.max(s.lastIndexOf(']'),s.lastIndexOf('}'))+1));
 /* ---- ekstraksi file; PDF scan dan gambar dibaca (OCR) langsung oleh model multimodal ---- */
 async function toParts(files,opt={}){const o=[];for(const f of files||[]){const n=f.originalname.toLowerCase(),m=f.mimetype;
@@ -121,18 +133,21 @@ app.post('/api/chat',U,up.array('files'),G(1),W(async(q,r)=>{const {chatId,mode,
  const now=Date.now(),atts=[];
  for(const f of q.files){if(f.ref)atts.push({name:f.originalname,mime:f.mimetype,size:f.size,path:f.ref});
   else{const p=`u/${q.user.id}/${crypto.randomUUID()}${safeExt(f.originalname)}`,{error}=await stg().upload(p,f.buffer,{contentType:f.mimetype||'application/octet-stream'});if(error){await rmFiles(atts.map(a=>a.path));throw Error('Gagal menyimpan lampiran: '+error.message)}atts.push({name:f.originalname,mime:f.mimetype,size:f.size,path:p})}}
- let umid,w=null;const attIds=[];
+ let umid,w=null,hb=null,nd=0;const attIds=[],t0=Date.now();
  try{await tx(async c=>{if(!chat){chat=await one('INSERT INTO chats(user_id,mode,title,aspek,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5) RETURNING *',[q.user.id,mode,S(text).trim().slice(0,40),aspek||'',now],c);isNew=true}
    umid=(await one('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4) RETURNING id',[chat.id,'user',S(text),now],c)).id;
    for(const a of atts)attIds.push((await one('INSERT INTO attachments(chat_id,name,mime,size,path) VALUES($1,$2,$3,$4,$5) RETURNING id',[chat.id,a.name,a.mime,a.size,a.path],c)).id)})}
  catch(e){await rmFiles(atts.map(a=>a.path));throw e}
- try{const hist=(await all('SELECT role,text FROM messages WHERE chat_id=$1 ORDER BY id DESC LIMIT 30',[chat.id])).reverse(),
-   files=await Promise.all((await all('SELECT * FROM attachments WHERE chat_id=$1 ORDER BY id',[chat.id])).map(async a=>({originalname:a.name,mimetype:a.mime,buffer:await dl(a.path)})));
-  if(/ndjson/.test(q.headers.accept||'')){r.status(200).set({'content-type':'application/x-ndjson; charset=utf-8','cache-control':'no-store, no-transform','x-accel-buffering':'no'});r.flushHeaders();w=o=>{if(!r.writableEnded)r.write(JSON.stringify(o)+'\n')};w({t:'meta',chatId:chat.id,title:chat.title})}
-  const reply=await ai(await sysFor(chat.mode,aspek??chat.aspek,text),hist,await toParts(files,{pdfText:true}),{tier:chat.mode=='reg'?'lo':'hi',onDelta:w?x=>w({t:'d',x}):null});
+ try{const [h0,rows,sys]=await Promise.all([all('SELECT role,text FROM messages WHERE chat_id=$1 ORDER BY id DESC LIMIT 30',[chat.id]),all('SELECT * FROM attachments WHERE chat_id=$1 ORDER BY id',[chat.id]),sysFor(chat.mode,aspek??chat.aspek,text)]);
+  const hist=h0.reverse(),files=await Promise.all(rows.map(async a=>({originalname:a.name,mimetype:a.mime,buffer:await dl(a.path)})));
+  if(/event-stream/.test(q.headers.accept||'')){r.status(200).set({'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store, no-transform','x-accel-buffering':'no',connection:'keep-alive'});r.flushHeaders();
+   r.write(': '+' '.repeat(2048)+'\n\n');   /* pengganjal kecil agar proxy tidak menahan potongan awal */
+   w=o=>{if(!r.writableEnded)r.write('data: '+JSON.stringify(o)+'\n\n')};hb=setInterval(()=>{if(!r.writableEnded)r.write(': ping\n\n')},5000);w({t:'meta',chatId:chat.id,title:chat.title})}
+  const parts=await toParts(files,{pdfText:true}),prep=Date.now()-t0,meta={};
+  const reply=await ai(sys,hist,parts,{tier:chat.mode=='reg'?'lo':'hi',onDelta:w?x=>{nd++;w({t:'d',x})}:null,onEvent:w||undefined,meta});
   await tx(async c=>{await c.query('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4)',[chat.id,'assistant',S(reply),Date.now()]);await c.query('UPDATE chats SET updated_at=$1,aspek=$2 WHERE id=$3',[Date.now(),aspek??chat.aspek??'',chat.id])});
-  if(w){w({t:'done'});r.end()}else r.json({chatId:chat.id,title:chat.title,reply})}
- catch(e){if(isNew)await rmChat(chat.id);else{await pool.query('DELETE FROM messages WHERE id=$1',[umid]);if(attIds.length){await pool.query('DELETE FROM attachments WHERE id=ANY($1::int[])',[attIds]);await rmFiles(atts.map(a=>a.path))}}if(w){w({t:'err',e:e.message});r.end();return}throw e}}));
+  if(w){clearInterval(hb);w({t:'done',prep,ttft:meta.ttft,total:Date.now()-t0,model:meta.model,n:meta.attempts,chunks:nd});r.end()}else r.json({chatId:chat.id,title:chat.title,reply})}
+ catch(e){clearInterval(hb);if(isNew)await rmChat(chat.id);else{await pool.query('DELETE FROM messages WHERE id=$1',[umid]);if(attIds.length){await pool.query('DELETE FROM attachments WHERE id=ANY($1::int[])',[attIds]);await rmFiles(atts.map(a=>a.path))}}if(w){w({t:'err',e:e.message});r.end();return}throw e}}));
 /* ---- smart review ---- */
 app.post('/api/review',U,up.array('files'),G(0),W(async(q,r)=>{const {aspek,point,hints}=JSON.parse(q.body.payload);
  const o=jp(await ai(P('review'),[{role:'user',text:`Aspek: ${aspek}\nPoin kriteria: ${point}\nPoin yang harus diperiksa:\n${(hints||[]).map(h=>'- '+h).join('\n')||'- (umum)'}`}],await toParts(q.files),{tier:'lo',json:1}));r.json({skor:null,ringkasan:o.ringkasan,temuan:o.temuan||[]})}));

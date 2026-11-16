@@ -75,6 +75,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.025em}h2{font-size:16px;margin:0}h3{
 .big{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ok);color:var(--on);flex:none;animation:pop .55s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{transform:scale(.3);opacity:0}60%{transform:scale(1.14)}}
 .tile:active,.pk:active{transform:scale(.98)}
 .ldr{display:flex;align-items:center;gap:14px;padding:6px 0}.ldr img{width:72px;height:72px;flex:none;pointer-events:none;user-select:none}.ldr b{display:block;font-size:14px}.ldr .mu{font-size:12.5px;line-height:1.5}.ldr.big img{width:96px;height:96px}
+.tmf{margin-top:10px;font-size:11px;opacity:.6}
 </style></head><body><div id="app"></div><div id="dr"></div><div id="md"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -207,20 +208,21 @@ function chatV(){const k=V.ck,c=CHB[k],ms=V.msgs,cur=V.chats.find(x=>x.id==V.cid
 const bar=`<div class="ask"><label class="ib" title="Lampirkan file (PDF, Word, Excel, gambar)">${ic('up')}<input type="file" id="ca" multiple hidden></label><input id="ci" placeholder="${ms.length?'Ada follow up?':c[4]}" autocomplete="off" value="${esc(V.draft)}"><button class="bt p" data-a="send">${ic('send')}</button></div>${fl.length?`<div class="mu" style="margin-top:8px;font-size:12px">Lampiran: ${fl.map(esc).join(', ')}</div>`:''}`;
 const asp=k=='inov'?`<select class="f" id="cs" style="max-width:280px;margin:12px 0 0"><option value="">Semua aspek (database best practice)</option>${DATA.slice(0,12).filter(A=>!NOLAP.includes(A.s)).map(A=>`<option ${V.asp==A.s?'selected':''}>${A.s}</option>`).join('')}</select>`:'';
 if(!ms.length&&!V.typ)return`<div class="land">${globe(96)}<h1 class="grt">${c[0]}</h1><div class="mu">${c[1]}</div>${asp}<div style="height:20px"></div>${bar}</div>`;
-return`<div class="cv"><div class="fx"><div class="av">${globe(24)}</div><div><b>${esc(cur?cur.title:ms[0]?ms[0].t.slice(0,40):c[0])}</b><div class="mu">${c[0]}</div></div></div>${asp}<div class="msgs">${ms.map(x=>x.u?`<div class="mu2"><div class="bu">${esc(x.t)}</div></div>`:`<div class="ma"><div class="av">${globe(24)}</div><div class="ba">${md(x.t)}</div></div>`).join('')}${V.typ?`<div class="ma">${ldr("Sebentar ya, AI lagi menyusun jawaban","Jawaban akan muncul bertahap.")}</div>`:''}</div>${bar}</div>`}
+return`<div class="cv"><div class="fx"><div class="av">${globe(24)}</div><div><b>${esc(cur?cur.title:ms[0]?ms[0].t.slice(0,40):c[0])}</b><div class="mu">${c[0]}</div></div></div>${asp}<div class="msgs">${ms.map(x=>x.u?`<div class="mu2"><div class="bu">${esc(x.t)}</div></div>`:`<div class="ma"><div class="av">${globe(24)}</div><div class="ba">${md(x.t)}${x.tm?`<div class="tmf">${esc(x.tm)}</div>`:''}</div></div>`).join('')}${V.typ?`<div class="ma">${ldr("Sebentar ya, AI lagi menyusun jawaban","Jawaban akan muncul bertahap.")}</div>`:''}</div>${bar}</div>`}
 async function chatSend(){const i=$('#ci'),q=(i&&i.value||'').trim();if(!q||V.typ)return;const att=V.att,cf0=V.cf;V.msgs.push({u:1,t:q});V.draft='';const fd=new FormData();att.forEach(f=>fd.append('files',f));V.cf=V.cf.concat(att.map(f=>f.name));V.att=[];fd.append('payload',JSON.stringify({chatId:V.cid,mode:V.ck,aspek:V.ck=='inov'&&!NOLAP.includes(V.asp)?V.asp:'',text:q}));V.typ=1;render();
 let m=null;
-try{await lift(fd);const r=await fetch('/api/chat',{method:'POST',body:fd,headers:{accept:'application/x-ndjson','x-admin':adm()}});
+try{await lift(fd);const r=await fetch('/api/chat',{method:'POST',body:fd,headers:{accept:'text/event-stream','x-admin':adm()}});
  if(r.status==401)V.user=null;
  if(!r.ok){let e={};try{e=await r.json()}catch(_){}throw Error(e.error||('Server error '+r.status))}
- if(!(r.headers.get('content-type')||'').includes('ndjson')){const d=await r.json();V.cid=d.chatId;V.msgs.push({t:d.reply})}
+ if(!(r.headers.get('content-type')||'').includes('event-stream')){const d=await r.json();V.cid=d.chatId;V.msgs.push({t:d.reply})}
  else{const rd=r.body.getReader(),dec=new TextDecoder();let buf='',ok=0,live=null,tick=0;
-  const feed=ln=>{if(!ln.trim())return;const ev=JSON.parse(ln);
+  let nd=0;const feed=blk=>{const ln=blk.split('\n').filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trim()).join('');if(!ln)return;const ev=JSON.parse(ln);
    if(ev.t=='meta')V.cid=ev.chatId;
-   else if(ev.t=='d'){if(!m){m={t:''};V.typ=0;V.msgs.push(m);render();const L=document.querySelectorAll('.msgs .ba');live=L[L.length-1]}m.t+=ev.x;if(live){live.innerHTML=md(m.t);const n=Date.now();if(n-tick>600){tick=n;live.scrollIntoView({block:'end'})}}}
-   else if(ev.t=='done')ok=1;
+   else if(ev.t=='info'){const q=document.querySelector('.msgs .ldr .mu');if(q&&q.firstChild)q.firstChild.nodeValue=ev.x+' '}
+   else if(ev.t=='d'){nd++;if(!m){m={t:''};V.typ=0;V.msgs.push(m);render();const L=document.querySelectorAll('.msgs .ba');live=L[L.length-1]}m.t+=ev.x;if(live){live.innerHTML=md(m.t);const n=Date.now();if(n-tick>600){tick=n;live.scrollIntoView({block:'end'})}}}
+   else if(ev.t=='done'){ok=1;if(m&&V.user&&V.user.role=='admin'){const f=v=>v==null?'-':(v/1000).toFixed(1)+' dtk';m.tm=`⏱ total ${f(ev.total)} · siap kirim ${f(ev.prep)} · kata pertama ${f(ev.ttft)} · ${ev.model||'-'}${ev.n>1?' · '+ev.n+' percobaan':''} · ${nd} potongan`}}
    else if(ev.t=='err')throw Error(ev.e)};
-  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i);buf=buf.slice(i+1);feed(ln)}}
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');let i;while((i=buf.indexOf('\n\n'))>=0){const blk=buf.slice(0,i);buf=buf.slice(i+2);feed(blk)}}
   if(buf.trim())feed(buf);
   if(!ok)throw Error('Koneksi terputus sebelum jawaban selesai. Coba kirim lagi.')}
  await loadChats()}

@@ -84,7 +84,7 @@ Melihat isi database: Dashboard Supabase, Table Editor. Reset: hapus isi tabel d
 - "relation ... does not exist": `schema.sql` belum dijalankan di SQL Editor.
 - Unggah berkas besar gagal: pastikan bucket `uploads` ada (dibuat oleh `schema.sql`) dan `SUPABASE_ANON_KEY` terisi.
 - Proses AI terputus di tengah: fungsi Vercel dibatasi 300 detik (diatur di `vercel.json`, batas maksimum paket Hobby). Kalau Vercel menolak deploy karena `maxDuration`, turunkan angkanya jadi 60. Pecah dokumen yang sangat besar.
-- AI lambat atau gagal terus: buka Panel Admin, klik "Cek koneksi AI". Tabelnya menunjukkan tiap model: OK atau gagal, berapa detik, dan alasannya. Model yang tidak merespons dalam 35 detik otomatis dilewati, dan jawaban chat muncul bertahap. Mode berpikir model diatur rendah supaya cepat; ubah lewat Environment Variable `AI_THINK` (`minimal`, `low`, `medium`, `high`, atau `off` untuk mematikan setelan).
+- AI lambat atau gagal terus: (1) buka Panel Admin, klik "Cek koneksi AI" untuk melihat tiap model: OK atau gagal, berapa detik, dan alasannya. (2) Di chat, admin melihat baris kecil di bawah tiap jawaban berisi rincian waktu: siap kirim, kata pertama, model yang menjawab, jumlah percobaan, dan jumlah potongan. Kalau "kata pertama" besar, penyebabnya di Gemini (antrean atau berpikir lama), bukan di aplikasi. Kalau "siap kirim" besar, penyebabnya database atau region. (3) Kalau model utama belum mengirim kata pertama dalam sekitar 8 detik, model dan key lain otomatis ikut balapan, dan yang pertama menjawab dipakai. Mode berpikir diatur rendah; ubah lewat Environment Variable `AI_THINK` (`minimal`, `low`, `medium`, `high`, atau `off`).
 - "Semua slot AI sedang kena limit": tunggu 1 menit, atau tunggu reset harian, atau tambah key dari project Google lain.
 - File ditolak: batas 25 MB per file.
 
@@ -93,3 +93,7 @@ Dibawa dari proyek "Tolong Scannin Di" dan "compressin di", gayanya disamakan de
 - Scanner PDF: 4 preset, noise, kontras, blur, tint kertas, kemiringan, margin, mode warna, A4, pilih halaman tertentu (sisanya dibiarkan asli), pratinjau langsung, proses banyak file, unduh ZIP.
 - Kompres PNG: kuantisasi warna dengan dithering, skala resolusi, batas ukuran file dengan penurunan resolusi otomatis, konversi CMYK ke RGB, tempel dengan Ctrl+V.
 - Kompres PDF (cara kerja seperti iLovePDF): teks dan vektor tidak diubah, jadi tetap tajam dan bisa dicari. Yang dikompres hanya gambar di dalam PDF (diperkecil dimensinya dan di-encode ulang jadi JPEG), metadata dihapus, dan struktur file dipadatkan. Ada 3 tingkat (Rendah, Rekomendasi, Ekstrem), pengaturan manual, dan batas ukuran file dengan penurunan kualitas otomatis. Kalau hasilnya tidak lebih kecil, file asli dikembalikan. Gambar CMYK, indexed, dan masker dibiarkan asli supaya tampilan tidak rusak.
+
+
+## Region fungsi Vercel
+`vercel.json` memasang region `sin1` (Singapura), dekat database Supabase dan pengguna di Indonesia. Default Vercel adalah Washington (`iad1`), yang membuat tiap query database lebih lambat. Paket Hobby hanya boleh satu region. Kalau Vercel menolak deploy karena `regions`, hapus baris `regions` dari `vercel.json`.
