@@ -23,7 +23,7 @@ const YEARS=[2027,2026,2025,2024,2023];
 /* ---- pool (API key x model) bergilir + failover + cooldown per kuota ---- */
 const KEYS=Object.keys(process.env).filter(k=>/^API_KEY_\d+$/.test(k)&&process.env[k]).sort().map(k=>({v:process.env[k]}));
 const L=n=>(process.env[n]||'').split(',').map(s=>s.trim()).filter(Boolean);
-const MODELS={hi:L('MODELS_HI').length?L('MODELS_HI'):['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'],lo:L('MODELS_LO').length?L('MODELS_LO'):['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash']};
+const MODELS={hi:L('MODELS_HI').length?L('MODELS_HI'):['gemini-3.5-flash-lite','gemini-3.1-flash-lite'],lo:L('MODELS_LO').length?L('MODELS_LO'):['gemini-3.1-flash-lite','gemini-3.5-flash-lite']};   /* hanya model gratis; model berbayar (3.8 flash, pro) bisa dinyalakan lewat MODELS_HI / MODELS_LO */
 const cool=new Map();let rr=0;
 const toMidnightPT=()=>{const p=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));return 864e5-(p.getHours()*36e5+p.getMinutes()*6e4+p.getSeconds()*1e3)};
 const post=async(url,h,b,signal)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b),signal});const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||r.statusText);e.status=r.status;e.detail=JSON.stringify(d.error||'');throw e}return d};
@@ -108,6 +108,14 @@ app.post('/api/upload-url',U,W(async(q,r)=>{const {name,size}=q.body||{};if(!(si
 /* dropdown aspek memakai singkatan (Kehati, LB3, Comdev, ...); di sini dicocokkan ke nama lengkap di kolom Aspek */
 const ALIAS={'air & bpa':['air'],'lb3':['limbah b3','lb3'],'kehati':['keanekaragaman','kehati'],'comdev':['community','pemberdayaan','comdev'],'non b3':['non b3','non-b3'],'sampah':['sampah','3r']};
 const pats=a=>(ALIAS[String(a).trim().toLowerCase()]||[String(a).trim()]).map(x=>'%'+x+'%');
+const FMT=`
+
+# ATURAN FORMAT JAWABAN (wajib)
+- Tulis Markdown yang rapi. Pisahkan paragraf dan bagian dengan SATU baris kosong.
+- Judul bagian ditulis di barisnya sendiri dengan teks **tebal** (jangan pakai tanda #).
+- Daftar selalu diawali "- " (bukan "*" dan bukan "•"). Sub-poin diberi 2 spasi di depan lalu "- ". Daftar bernomor memakai "1." dan seterusnya.
+- Jangan memakai tanda * untuk huruf miring. Nama program, perusahaan, dan istilah tidak perlu diberi tanda khusus. Pakai **tebal** seperlunya saja.
+- Gunakan tanda baca Bahasa Indonesia yang benar: tanpa spasi sebelum koma, titik, atau titik dua; satu spasi sesudahnya; tanpa spasi ganda.`;
 const stop=new Set('yang dan untuk dengan pada dari atau agar bagaimana apakah ada bisa saya kami kita program inovasi ide'.split(' '));
 function relevan(rows,last,cap){const w=(String(last).toLowerCase().match(/\p{L}{4,}/gu)||[]).filter(x=>!stop.has(x)).slice(0,14);
  const sk=r=>{const t=(r.program+' '+r.deskripsi+' '+r.aspek).toLowerCase();return w.reduce((n,x)=>n+(t.includes(x)?1:0),0)};
@@ -144,7 +152,7 @@ app.post('/api/chat',U,up.array('files'),G(1),W(async(q,r)=>{const {chatId,mode,
    r.write(': '+' '.repeat(2048)+'\n\n');   /* pengganjal kecil agar proxy tidak menahan potongan awal */
    w=o=>{if(!r.writableEnded)r.write('data: '+JSON.stringify(o)+'\n\n')};hb=setInterval(()=>{if(!r.writableEnded)r.write(': ping\n\n')},5000);w({t:'meta',chatId:chat.id,title:chat.title})}
   const parts=await toParts(files,{pdfText:true}),prep=Date.now()-t0,meta={};
-  const reply=await ai(sys,hist,parts,{tier:chat.mode=='reg'?'lo':'hi',onDelta:w?x=>{nd++;w({t:'d',x})}:null,onEvent:w||undefined,meta});
+  const reply=await ai(sys+FMT,hist,parts,{tier:chat.mode=='reg'?'lo':'hi',onDelta:w?x=>{nd++;w({t:'d',x})}:null,onEvent:w||undefined,meta});
   await tx(async c=>{await c.query('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4)',[chat.id,'assistant',S(reply),Date.now()]);await c.query('UPDATE chats SET updated_at=$1,aspek=$2 WHERE id=$3',[Date.now(),aspek??chat.aspek??'',chat.id])});
   if(w){clearInterval(hb);w({t:'done',prep,ttft:meta.ttft,total:Date.now()-t0,model:meta.model,n:meta.attempts,chunks:nd});r.end()}else r.json({chatId:chat.id,title:chat.title,reply})}
  catch(e){clearInterval(hb);if(isNew)await rmChat(chat.id);else{await pool.query('DELETE FROM messages WHERE id=$1',[umid]);if(attIds.length){await pool.query('DELETE FROM attachments WHERE id=ANY($1::int[])',[attIds]);await rmFiles(atts.map(a=>a.path))}}if(w){w({t:'err',e:e.message});r.end();return}throw e}}));

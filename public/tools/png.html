@@ -127,7 +127,7 @@ async function proc0(it,S,g){
 let queue=Promise.resolve();
 function schedule(){clearTimeout(timer);timer=setTimeout(runAll,250)}
 async function runAll(){const g=++gen,S=getS();
-  for(const it of items){if(g!==gen)return;it.card.querySelector('.bar i').style.width='30%';it.card.querySelector('.st').textContent='Lagi dikompres…';
+  for(const it of items){if(g!==gen)return;it.card.querySelector('.st').textContent='Lagi dikompres…';
     try{const o=await proc(it,S,g);if(!o||g!==gen)return;show(it,o)}catch(e){console.error(e);it.card.querySelector('.st').textContent='Waduh gagal: '+e.message}}
   totals()}
 function getS(){const u=$('#mu').value=='MB'?1048576:1024,mx=+$('#mx').value;
@@ -136,7 +136,7 @@ let cm=false;
 /* ---------- UI ---------- */
 function show(it,o){const blob=new Blob([o.b],{type:'image/png'});if(it.url)URL.revokeObjectURL(it.url);it.url=URL.createObjectURL(blob);it.out=o;
   const c=it.card,sv=100-o.b.length/it.file.size*100;
-  createImageBitmap(blob).then(r=>{const cv=c.querySelector('canvas.b');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv.getContext('2d').drawImage(r,0,0,cv.width,cv.height)}).catch(()=>{c.querySelector('.sb').textContent='preview gagal muncul'});c.querySelector('.bar i').style.width='100%';
+  createImageBitmap(blob).then(r=>{const cv=c.querySelector('canvas.b');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv.getContext('2d').drawImage(r,0,0,cv.width,cv.height)}).catch(()=>{c.querySelector('.sb').textContent='preview gagal muncul'});
   c.querySelector('.sb').textContent=`${o.w}×${o.h} · ${fmt(o.b.length)}`;
   c.querySelector('.save').textContent=(sv>=0?'-':'+')+Math.abs(sv).toFixed(0)+'%';
   c.querySelector('.st').innerHTML=`${fmt(it.file.size)} → <b>${fmt(o.b.length)}</b><br>${o.w}×${o.h}px · ${o.k?o.k+' warna':'lossless'}${o.note?' · '+o.note:''}${o.miss?'<br><span class=warn>Target belum kena, ini udah yang terkecil</span>':''}`;
@@ -148,7 +148,7 @@ async function add(files){
   for(const f of files){if(!f.type.startsWith('image/'))continue;
     const bmp=await createImageBitmap(f),el=document.createElement('div');el.className='card';
     el.innerHTML=`<div class=pv><div class=pb><div class=lb><b>Sebelum</b><span class=sa></span></div><canvas class=a></canvas></div><div class=pb><div class=lb><b>Sesudah</b><span class=sb>bentar ya…</span></div><canvas class=b></canvas></div></div>
-    <div class=meta><div class=n></div><div class=save></div><div class=st></div><div class=bar><i></i></div><div class=row style="margin-top:auto"><a class="bt p">Download</a><button class="bt rm">Hapus</button></div></div>`;
+    <div class=meta><div class=n></div><div class=save></div><div class=st></div><div class=row style="margin-top:auto"><a class="bt p">Download</a><button class="bt rm">Hapus</button></div></div>`;
     el.querySelector('.n').textContent=f.name;
     const tw=Math.min(800,bmp.width),th=Math.max(1,Math.round(bmp.height*tw/bmp.width));
     for(const c of el.querySelectorAll('canvas')){c.width=tw;c.height=th}

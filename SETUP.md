@@ -97,3 +97,9 @@ Dibawa dari proyek "Tolong Scannin Di" dan "compressin di", gayanya disamakan de
 
 ## Region fungsi Vercel
 `vercel.json` memasang region `sin1` (Singapura), dekat database Supabase dan pengguna di Indonesia. Default Vercel adalah Washington (`iad1`), yang membuat tiap query database lebih lambat. Paket Hobby hanya boleh satu region. Kalau Vercel menolak deploy karena `regions`, hapus baris `regions` dari `vercel.json`.
+
+## Model AI
+Bawaan aplikasi hanya memakai model gratis (`gemini-3.5-flash-lite` dan `gemini-3.1-flash-lite`). Model berbayar seperti `gemini-3.8-flash` atau versi Pro tidak dipakai karena tidak merespons di paket gratis. Kalau suatu saat memakai paket berbayar, isi Environment Variable `MODELS_HI` (untuk chat) atau `MODELS_LO` (untuk tugas lain) dengan nama model dipisah koma, misalnya `gemini-3.8-flash,gemini-3.5-flash-lite`, lalu Redeploy.
+
+## Ikon web dan popup selamat datang
+Ikon ada di `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, dan `site.webmanifest`. Popup selamat datang muncul sekali per browser (disimpan di `localStorage` dengan kunci `ph_welcome_v1`); teksnya ada di fungsi `welcome()` di `public/index.html`.

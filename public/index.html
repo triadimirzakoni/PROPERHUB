@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>PROPER Hub 2027</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#8839ef"><title>PROPER Hub 2027</title>
 <script>document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'</script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,38 @@ h1{font-size:26px;margin:0;letter-spacing:-.025em}h2{font-size:16px;margin:0}h3{
 .tile:active,.pk:active{transform:scale(.98)}
 .ldr{display:flex;align-items:center;gap:14px;padding:6px 0}.ldr img{width:72px;height:72px;flex:none;pointer-events:none;user-select:none}.ldr b{display:block;font-size:14px}.ldr .mu{font-size:12.5px;line-height:1.5}.ldr.big img{width:96px;height:96px}
 .tmf{margin-top:10px;font-size:11px;opacity:.6}
+
+.fchs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.fch{display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 8px 6px 6px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);box-shadow:var(--sh);font-size:12.5px;animation:up .3s both}
+.fty{flex:none;min-width:36px;text-align:center;padding:6px 6px;border-radius:9px;color:#fff;font-weight:800;font-size:10px;letter-spacing:.04em}
+.fnm{min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.fsz{flex:none;color:var(--mu);font-size:11.5px}
+.frm{flex:none;border:0;background:var(--s2);color:var(--mu);width:22px;height:22px;border-radius:50%;cursor:pointer;line-height:1;font-size:11px;display:grid;place-items:center}
+.frm:hover{background:var(--ac2);color:var(--ac)}
+.bu .fchs{margin:10px 0 0}.bu .fch{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.32);color:#fff;box-shadow:none}.bu .fsz{color:rgba(255,255,255,.82)}
+.ba{min-width:0}
+.md{line-height:1.7;font-size:15px;word-break:break-word}
+.md>*:first-child{margin-top:0}.md>*:last-child{margin-bottom:0}
+.md p{margin:0 0 12px}
+.md .mh{font-weight:800;margin:18px 0 8px;font-size:15.5px}
+.md ul,.md ol{margin:4px 0 12px;padding-left:22px}.md ul{list-style:disc}.md ul ul{list-style:circle}.md ol{list-style:decimal}
+.md li{margin:5px 0;padding-left:2px}.md li>ul,.md li>ol{margin:4px 0}
+.md code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;padding:2px 6px;border-radius:6px;background:var(--s2)}
+.md pre{overflow:auto;padding:12px 14px;border-radius:12px;background:var(--s2);margin:0 0 12px}.md pre code{padding:0;background:none}
+.md blockquote{margin:0 0 12px;padding:6px 14px;border-left:3px solid var(--ac);background:var(--ac2);border-radius:0 10px 10px 0}
+.md hr{border:0;border-top:1px solid var(--ln);margin:16px 0}
+.md a{color:var(--ac);text-decoration:underline;text-underline-offset:2px}
+.md .tbw{overflow:auto;margin:0 0 12px}
+.wlc{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:20px;background:rgba(20,16,40,.42);backdrop-filter:blur(6px);animation:fi .25s both}
+.wlc.out{opacity:0;transition:opacity .25s}
+.wlc-b{width:min(460px,100%);text-align:center;padding:30px 28px 26px;border-radius:26px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border:1px solid var(--ln);box-shadow:0 30px 80px rgba(0,0,0,.28);animation:up .45s cubic-bezier(.2,.8,.2,1) both}
+.wlc-em{font-size:54px;line-height:1;margin-bottom:10px;display:inline-block;animation:wv 1.6s ease-in-out 3}
+@keyframes wv{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-10deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-6deg)}}
+.wlc-b h2{margin:0 0 12px;font-size:24px;font-weight:800;background:linear-gradient(90deg,var(--mauve),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wlc-b p{margin:0 0 10px;line-height:1.65;font-size:14.5px}
+.wlc-t{display:inline-block;margin:6px 0 18px;padding:7px 14px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:700;font-size:13px}
+.wlc-b .bt{width:100%;justify-content:center}
+html[data-theme=dark] .wlc-b{background:rgba(32,32,50,.95)}.wlc-b .bt:focus-visible{outline:2px solid var(--ac);outline-offset:3px}.land .fchs{max-width:720px;margin-left:auto;margin-right:auto}
 </style></head><body><div id="app"></div><div id="dr"></div><div id="md"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -163,7 +195,34 @@ async function lift(fd){const fs=fd.getAll('files').filter(f=>f&&f.size!=null);i
   if(error)throw Error('Gagal mengunggah '+f.name+': '+(error.message||error));refs.push({path:d.path,name:f.name,mime,size:f.size})}
  fd.delete('files');fd.append('refs',JSON.stringify(refs))}
 async function api(u,fd,raw){await lift(fd);const r=await fetch(u,{method:'POST',body:fd,headers:{'x-admin':adm()}});if(r.status==401)V.user=null;if(!r.ok){let m=r.statusText;try{m=(await r.json()).error||m}catch(e){}throw Error(m)}return raw?r:r.json()}
-const md=s=>{s=esc(s).replace(/((?:^\|.*\|[ \t]*(?:\n|$))+)/gm,b=>{const r=b.trim().split('\n').filter(x=>!/^\|[\s:|-]+\|$/.test(x)).map(x=>x.trim().slice(1,-1).split('|').map(c=>c.trim()));return'<div style="overflow:auto"><table class="tb">'+r.map((c,i)=>'<tr>'+c.map(x=>i?`<td>${x}</td>`:`<th>${x}</th>`).join('')+'</tr>').join('')+'</table></div>'});return s.replace(/^#{1,4} (.*)$/gm,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[-*] (.*)$/gm,'• $1').replace(/\n/g,'<br>')};
+const md=s=>{const E=esc;
+ const inl=t=>E(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>').replace(/__([^_\n]+?)__/g,'<b>$1</b>')
+  .replace(/(^|[\s(\[>"“'])\*([^*\s][^*\n]*?[^*\s]|[^*\s])\*(?=$|[\s.,;:!?)\]<"”'])/g,'$1<i>$2</i>')
+  .replace(/(^|[\s(\[>"“'])_([^_\s][^_\n]*?[^_\s]|[^_\s])_(?=$|[\s.,;:!?)\]<"”'])/g,'$1<i>$2</i>')
+  .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+ const L=String(s).replace(/\r\n?/g,'\n').replace(/\t/g,'    ').replace(/[ \u00a0]+\n/g,'\n').split('\n'),blank=x=>!x.trim(),li=x=>x.match(/^(\s*)([-*•·▪+]|\d{1,3}[.)])\s+(.*)$/),
+  sep=x=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(x),tb=(x,k)=>x.trim().startsWith('|')&&k+1<L.length&&sep(L[k+1]);
+ const lst=it=>{let h='',st=[];for(const x of it){while(st.length&&x.ind<st[st.length-1].ind)h+='</li></'+st.pop().tag+'>';
+   const tag=x.ord?'ol':'ul';if(st.length&&x.ind==st[st.length-1].ind&&st[st.length-1].tag!=tag)h+='</li></'+st.pop().tag+'>';if(!st.length||x.ind>st[st.length-1].ind){h+=`<${tag}${x.ord&&x.n>1&&!st.length?` start="${x.n}"`:''}>`;st.push({ind:x.ind,tag})}else h+='</li>';h+=`<li>${inl(x.t)}`}
+  while(st.length)h+='</li></'+st.pop().tag+'>';return h};
+ let h='',i=0;
+ while(i<L.length){const x=L[i];let m;
+  if(blank(x)){i++;continue}
+  if(/^\s*```/.test(x)){const c=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))c.push(L[i++]);i++;h+=`<pre><code>${E(c.join('\n'))}</code></pre>`;continue}
+  if(m=x.match(/^\s*#{1,4}\s+(.*?)\s*#*\s*$/)){h+=`<div class="mh">${inl(m[1])}</div>`;i++;continue}
+  if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(x)){h+='<hr>';i++;continue}
+  if(/^\s*>/.test(x)){const c=[];while(i<L.length&&/^\s*>/.test(L[i]))c.push(L[i++].replace(/^\s*>\s?/,''));h+=`<blockquote>${md(c.join('\n'))}</blockquote>`;continue}
+  if(tb(x,i)){const r=[];while(i<L.length&&L[i].trim().startsWith('|')){if(!sep(L[i]))r.push(L[i].trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));i++}
+   h+=`<div class="tbw"><table class="tb">${r.map((c,k)=>`<tr>${c.map(y=>k?`<td>${inl(y)}</td>`:`<th>${inl(y)}</th>`).join('')}</tr>`).join('')}</table></div>`;continue}
+  if(li(x)){const it=[];while(i<L.length){const y=L[i];
+    if(blank(y)){let j=i;while(j<L.length&&blank(L[j]))j++;if(j<L.length&&li(L[j])){i=j;continue}break}
+    const q=li(y);if(q){it.push({ind:q[1].length,ord:/\d/.test(q[2]),n:parseInt(q[2]),t:q[3]});i++;continue}
+    if(/^\s{2,}\S/.test(y)&&it.length){it[it.length-1].t+=' '+y.trim();i++;continue}break}
+   h+=lst(it);continue}
+  const c=[];while(i<L.length&&!blank(L[i])&&!/^\s*(#{1,4}\s|```|>)/.test(L[i])&&!/^\s*([-*_])(\s*\1){2,}\s*$/.test(L[i])&&!li(L[i])&&!tb(L[i],i))c.push(L[i++]);
+  if(!c.length)c.push(L[i++]);h+=`<p>${c.map(inl).join('<br>')}</p>`}
+ return`<div class="md">${h}</div>`};
 function chatV(){const s=CHATS.find(x=>x.id==V.cid),k=s?s.k:V.ck,c=CHB[k],ms=s?s.m:[],fl=(s&&s.files||[]).concat(V.att);
 const bar=`<div class="ask"><label class="ib" title="Lampirkan file (PDF, Word, Excel, gambar)">${ic('up')}<input type="file" id="ca" multiple hidden></label><input id="ci" placeholder="${ms.length?'Ada follow up?':c[4]}" autocomplete="off"><button class="bt p" data-a="send">${ic('send')}</button></div>${fl.length?`<div class="mu" style="margin-top:8px;font-size:12px">Lampiran: ${fl.map(f=>esc(f.name)).join(', ')}</div>`:''}`;
 const asp=k!='reg'?`<select class="f" id="cs" style="max-width:280px;margin:12px 0 0"><option value="">Semua aspek (database best practice)</option>${DATA.slice(0,12).map(A=>`<option ${V.asp==A.s?'selected':''}>${A.s}</option>`).join('')}</select>`:'';
@@ -204,12 +263,16 @@ function sideH(){return`<aside class="sd ${V.nav?'o':''}"><div class="lg" data-a
 <div class="sg">Riwayat Chat</div>${!V.user?'<div class="mu tx" style="padding:4px 10px">Masuk untuk menyimpan riwayat chat</div>':V.chats.length?V.chats.map(c=>`<div class="rowc"><button class="nv ${V.v=='chat'&&V.cid==c.id?'on':''}" data-a="oc" data-id="${c.id}" title="${esc(c.title)}">${ic(CHB[c.mode]?CHB[c.mode][2]:'bulb')}<span class="tx">${esc(c.title)}</span></button><button class="ib" data-a="dc" data-id="${c.id}" title="Hapus chat">${ic('x')}</button></div>`).join(''):'<div class="mu tx" style="padding:4px 10px">Belum ada chat</div>'}</div>
 <div class="fx" style="padding:8px 4px 0;border-top:1px solid var(--ln);gap:6px">${V.user?`<span class="tx mu" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px" title="${esc(V.user.email)}">${esc(V.user.name)}</span>`:'<button class="bt p" style="flex:1;justify-content:center" data-a="ar2">Masuk</button>'}${V.user&&V.user.role=='admin'?`<button class="ib" data-a="go" data-v="adm" title="Panel Admin">${ic('adm')}</button>`:''}<button class="ib" data-a="th" title="Tema">${ic('sun')}</button><button class="ib" data-a="sc" title="Ciutkan sidebar">${ic('side')}</button>${V.user?`<button class="ib" data-a="lo" title="Keluar">${ic('out')}</button>`:''}</div></aside>`}
 function authV(){const g=V.reg;return`<div class="land">${globe(80)}<h1 class="grt">${g?'Buat akun':'Masuk'}</h1><div class="mu">Riwayat chat dan lampiran tersimpan aman di akunmu.</div><div class="cd" style="max-width:380px;width:100%;margin-top:18px;text-align:left">${g?'<input class="f" id="au-n" placeholder="Nama" autocomplete="name" style="margin-bottom:10px">':''}<input class="f" id="au-e" type="email" placeholder="Email" autocomplete="email" style="margin-bottom:10px"><input class="f" id="au-p" type="password" placeholder="Password (minimal 8 karakter)" autocomplete="${g?'new-password':'current-password'}"><button class="bt p" style="width:100%;justify-content:center;margin-top:14px" data-a="au">${g?'Daftar':'Masuk'}</button><div id="au-o" style="margin-top:10px"></div><div class="mu" style="margin-top:12px;font-size:13px;text-align:center">${g?'Sudah punya akun?':'Belum punya akun?'} <a data-a="ar" style="color:var(--ac);cursor:pointer;font-weight:700">${g?'Masuk':'Daftar'}</a></div></div></div>`}
-function chatV(){const k=V.ck,c=CHB[k],ms=V.msgs,cur=V.chats.find(x=>x.id==V.cid),fl=V.cf.concat(V.att.map(f=>f.name));
-const bar=`<div class="ask"><label class="ib" title="Lampirkan file (PDF, Word, Excel, gambar)">${ic('up')}<input type="file" id="ca" multiple hidden></label><input id="ci" placeholder="${ms.length?'Ada follow up?':c[4]}" autocomplete="off" value="${esc(V.draft)}"><button class="bt p" data-a="send">${ic('send')}</button></div>${fl.length?`<div class="mu" style="margin-top:8px;font-size:12px">Lampiran: ${fl.map(esc).join(', ')}</div>`:''}`;
+const FT={pdf:['PDF','#e5484d'],doc:['DOC','#2f6fed'],docx:['DOC','#2f6fed'],xls:['XLS','#1f9d55'],xlsx:['XLS','#1f9d55'],csv:['CSV','#1f9d55'],png:['IMG','#8e4ec6'],jpg:['IMG','#8e4ec6'],jpeg:['IMG','#8e4ec6'],webp:['IMG','#8e4ec6'],txt:['TXT','#64748b']};
+const fsz=b=>b==null?'':b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
+const chip=(f,i,rm)=>{const o=typeof f=='string'?{name:f}:f,e=String(o.name).split('.').pop().toLowerCase(),t=FT[e]||[(e.slice(0,3)||'FILE').toUpperCase(),'#64748b'];
+ return`<div class="fch"><span class="fty" style="background:${t[1]}">${t[0]}</span><span class="fnm" title="${esc(o.name)}">${esc(o.name)}</span>${o.size!=null?`<span class="fsz">${fsz(o.size)}</span>`:''}${rm?`<button class="frm" data-a="rmf" data-i="${i}" aria-label="Hapus lampiran" title="Hapus lampiran">✕</button>`:''}</div>`};
+function chatV(){const k=V.ck,c=CHB[k],ms=V.msgs,cur=V.chats.find(x=>x.id==V.cid),showSent=V.cf.length&&!ms.some(m=>m.f&&m.f.length),fl=0;
+const bar0=`<div class="ask"><label class="ib" title="Lampirkan file (PDF, Word, Excel, gambar)">${ic('up')}<input type="file" id="ca" multiple hidden></label><input id="ci" placeholder="${ms.length?'Ada follow up?':c[4]}" autocomplete="off" value="${esc(V.draft)}"><button class="bt p" data-a="send">${ic('send')}</button></div>`,files=V.att.length||showSent?`<div class="fchs">${V.att.map((f,i)=>chip(f,i,1)).join('')}${showSent?V.cf.map(f=>chip(f)).join(''):''}</div>`:'',bar=files+bar0;
 const asp=k=='inov'?`<select class="f" id="cs" style="max-width:280px;margin:12px 0 0"><option value="">Semua aspek (database best practice)</option>${DATA.slice(0,12).filter(A=>!NOLAP.includes(A.s)).map(A=>`<option ${V.asp==A.s?'selected':''}>${A.s}</option>`).join('')}</select>`:'';
 if(!ms.length&&!V.typ)return`<div class="land">${globe(96)}<h1 class="grt">${c[0]}</h1><div class="mu">${c[1]}</div>${asp}<div style="height:20px"></div>${bar}</div>`;
-return`<div class="cv"><div class="fx"><div class="av">${globe(24)}</div><div><b>${esc(cur?cur.title:ms[0]?ms[0].t.slice(0,40):c[0])}</b><div class="mu">${c[0]}</div></div></div>${asp}<div class="msgs">${ms.map(x=>x.u?`<div class="mu2"><div class="bu">${esc(x.t)}</div></div>`:`<div class="ma"><div class="av">${globe(24)}</div><div class="ba">${md(x.t)}${x.tm?`<div class="tmf">${esc(x.tm)}</div>`:''}</div></div>`).join('')}${V.typ?`<div class="ma">${ldr("Sebentar ya, AI lagi menyusun jawaban","Jawaban akan muncul bertahap.")}</div>`:''}</div>${bar}</div>`}
-async function chatSend(){const i=$('#ci'),q=(i&&i.value||'').trim();if(!q||V.typ)return;const att=V.att,cf0=V.cf;V.msgs.push({u:1,t:q});V.draft='';const fd=new FormData();att.forEach(f=>fd.append('files',f));V.cf=V.cf.concat(att.map(f=>f.name));V.att=[];fd.append('payload',JSON.stringify({chatId:V.cid,mode:V.ck,aspek:V.ck=='inov'&&!NOLAP.includes(V.asp)?V.asp:'',text:q}));V.typ=1;render();
+return`<div class="cv"><div class="fx"><div class="av">${globe(24)}</div><div><b>${esc(cur?cur.title:ms[0]?ms[0].t.slice(0,40):c[0])}</b><div class="mu">${c[0]}</div></div></div>${asp}<div class="msgs">${ms.map(x=>x.u?`<div class="mu2"><div class="bu">${esc(x.t)}${x.f&&x.f.length?`<div class="fchs in">${x.f.map(f=>chip(f)).join('')}</div>`:''}</div></div>`:`<div class="ma"><div class="av">${globe(24)}</div><div class="ba">${md(x.t)}${x.tm?`<div class="tmf">${esc(x.tm)}</div>`:''}</div></div>`).join('')}${V.typ?`<div class="ma">${ldr("Sebentar ya, AI lagi menyusun jawaban","Jawaban akan muncul bertahap.")}</div>`:''}</div>${bar}</div>`}
+async function chatSend(){const i=$('#ci'),q=(i&&i.value||'').trim();if(!q||V.typ)return;const att=V.att,cf0=V.cf;V.msgs.push({u:1,t:q,f:att.map(f=>({name:f.name,size:f.size}))});V.draft='';const fd=new FormData();att.forEach(f=>fd.append('files',f));V.cf=V.cf.concat(att.map(f=>({name:f.name,size:f.size})));V.att=[];fd.append('payload',JSON.stringify({chatId:V.cid,mode:V.ck,aspek:V.ck=='inov'&&!NOLAP.includes(V.asp)?V.asp:'',text:q}));V.typ=1;render();
 let m=null;
 try{await lift(fd);const r=await fetch('/api/chat',{method:'POST',body:fd,headers:{accept:'text/event-stream','x-admin':adm()}});
  if(r.status==401)V.user=null;
@@ -235,12 +298,13 @@ const z=(k,t,d)=>`<div class="cd gl"><h2>${t}</h2><div class="mu" style="margin:
 return`<h1>Panel Admin</h1><div class="mu" style="margin:2px 0 18px">Jatuhkan file, sistem langsung memasukkannya ke database.</div><div class="srg">${z('bp','Best Practice','Excel, Word, atau PDF. Otomatis diplot ke Aspek, Perusahaan, Program, Deskripsi, Tahun.')}${z('rg','Regulasi PROPER','PDF atau Word. Menjadi bahan fitur Tanya Regulasi.')}</div><div class="cd" style="margin-top:16px" id="st">Memuat isi database…</div><div class="cd" style="margin-top:16px"><h2>Cek koneksi AI</h2><div class="mu" style="margin:4px 0 12px">Menguji tiap model Gemini dengan pertanyaan kecil. Berguna kalau jawaban AI lambat atau gagal.</div><button class="bt" data-a="aic">Cek sekarang</button><div id="aic-o" style="margin-top:12px"></div></div>`}
 Object.assign(H,{
  nc:d=>{V.ck=d.k;V.cid=null;V.msgs=[];V.cf=[];V.att=[];V.draft='';go({v:'chat'})},
- oc:async d=>{try{const x=await j('/api/chats/'+d.id);V.cid=x.chat.id;V.ck=x.chat.mode;V.asp=x.chat.aspek||'';V.msgs=x.messages.map(m=>m.role=='user'?{u:1,t:m.text}:{t:m.text});V.cf=x.files.map(f=>f.name);V.att=[];V.draft='';go({v:'chat'})}catch(e){toast(e.message)}},
+ oc:async d=>{try{const x=await j('/api/chats/'+d.id);V.cid=x.chat.id;V.ck=x.chat.mode;V.asp=x.chat.aspek||'';V.msgs=x.messages.map(m=>m.role=='user'?{u:1,t:m.text}:{t:m.text});V.cf=x.files.map(f=>({name:f.name,size:f.size}));V.att=[];V.draft='';go({v:'chat'})}catch(e){toast(e.message)}},
  dc:async d=>{if(!confirm('Hapus chat ini beserta lampirannya?'))return;try{await j('/api/chats/'+d.id,{method:'DELETE'});if(V.cid==d.id){V.cid=null;V.msgs=[];V.cf=[]}await loadChats();render()}catch(e){toast(e.message)}},
  ar:()=>{V.reg=!V.reg;render()},ar2:()=>{V.nx=V.v=='auth'?'home':V.v;go({v:'auth'})},
  au:async()=>{const o=$('#au-o'),b={email:$('#au-e').value,password:$('#au-p').value};if(V.reg)b.name=$('#au-n').value;try{V.user=(await jb(V.reg?'/api/auth/register':'/api/auth/login',b)).user;await loadChats();const p=V.pend;V.pend=null;go({v:V.nx=='auth'?'home':V.nx});if(p){$('#ci')&&($('#ci').value=p,chatSend())}}catch(e){o.innerHTML=`<span class="tg r">${esc(e.message)}</span>`}},
  lo:async()=>{try{await jb('/api/auth/logout',{})}catch(e){}V.user=null;V.chats=[];V.cid=null;V.msgs=[];go({v:'home'})},
  hask:()=>{const v=$('#hi').value.trim();V.cid=null;V.msgs=[];V.cf=[];V.att=[];if(!V.user){V.pend=v||null;V.nx='chat';go({v:'chat'});return}go({v:'chat'});if(v){$('#ci').value=v;chatSend()}},
+ rmf:d=>{V.draft=($('#ci')||{}).value||V.draft;V.att.splice(+d.i,1);render()},
  aic:async()=>{const o=$('#aic-o');o.innerHTML=ldr('Menguji model AI…','Maksimal sekitar 30 detik.');try{const d=await j('/api/admin/ai-check');o.innerHTML=!d.keys?'<span class="tg r">API key belum terbaca di server</span>':`<div class="mu" style="margin-bottom:6px">${d.keys} key terbaca · penyedia: ${esc(d.provider)}</div><div style="overflow:auto"><table class="tb"><tr><th>Model</th><th>Status</th><th>Waktu</th><th>Catatan</th></tr>${d.hasil.map(x=>`<tr><td>${esc(x.model)}</td><td>${x.ok?'OK':'Gagal'}</td><td>${(x.ms/1000).toFixed(1)} dtk</td><td>${x.ok?(x.thinking?'berpikir rendah':'tanpa setelan thinking'):esc(x.err)}</td></tr>`).join('')}</table></div>`}catch(e){o.innerHTML=`<span class="tg r">${esc(e.message)}</span>`}},
  th:()=>{const r=document.documentElement;r.dataset.theme=themeNow()=='dark'?'light':'dark';const f=$('#tf');f&&f.contentWindow.postMessage({theme:r.dataset.theme},'*')}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.target.id=='au-p'||e.target.id=='au-e'))H.au()});
@@ -248,4 +312,12 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.target.id=='au-p'|
 render();boot();
 
 
+
+function welcome(){try{if(localStorage.getItem('ph_welcome_v1'))return}catch(_){}
+ if(document.querySelector('.wlc'))return;const o=document.createElement('div');o.className='wlc';
+ o.innerHTML=`<div class="wlc-b" role="dialog" aria-modal="true" aria-labelledby="wlt"><div class="wlc-em">👋</div><h2 id="wlt">Welcome to PROPER Hub!</h2><p>Website ini masih dalam tahap pengembangan oleh <b>Adi</b> 🛠️ Jadi kalau ada yang error atau kelakuannya aneh, itu bukan fitur, itu bug yang belum ketangkap 😅</p><p>Nemu bug 🐛 atau punya saran ✨? Bilang aja langsung ke orangnya ya, santai! 💬</p><div class="wlc-t">Built for fun, built to learn 🚀</div><button class="bt p" id="wlc-ok">Siap, gas! 🚀</button></div>`;
+ document.body.appendChild(o);const esk=e=>{if(e.key=='Escape')close()};
+ function close(){document.removeEventListener('keydown',esk);o.classList.add('out');setTimeout(()=>o.remove(),260);try{localStorage.setItem('ph_welcome_v1','1')}catch(_){}}
+ o.querySelector('#wlc-ok').onclick=close;o.onclick=e=>{if(e.target===o)close()};document.addEventListener('keydown',esk);o.querySelector('#wlc-ok').focus()}
+setTimeout(welcome,800);
 </script></body></html>
