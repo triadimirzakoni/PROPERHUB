@@ -108,6 +108,6 @@ canvas,img{max-width:100%}
 .card{grid-template-columns:minmax(0,1fr);overflow:hidden}
 .card>*,.card .row,.card .meta{min-width:0}
 .save{white-space:nowrap;flex:none}
-.tg.b{display:inline-flex;align-items:center;gap:7px}
-.tg.b::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spn .8s linear infinite}
+.tg.run{display:inline-flex;align-items:center;gap:7px}
+.tg.run::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spn .8s linear infinite}
 @keyframes spn{to{transform:rotate(360deg)}}

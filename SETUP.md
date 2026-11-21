@@ -103,3 +103,14 @@ Bawaan aplikasi hanya memakai model gratis (`gemini-3.5-flash-lite` dan `gemini-
 
 ## Ikon web dan popup selamat datang
 Ikon ada di `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, dan `site.webmanifest`. Popup selamat datang muncul sekali per browser (disimpan di `localStorage` dengan kunci `ph_welcome_v1`); teksnya ada di fungsi `welcome()` di `public/index.html`.
+
+## Asisten PROPER (kotak chat di beranda)
+Kotak chat di beranda sekarang membuka **Asisten PROPER**, chat serbaguna, bukan lagi langsung Brainstorm Inovasi. Tiap pesan dianalisis di server: kalau menyangkut regulasi, kriteria, atau bobot, database regulasi dicari otomatis; kalau meminta ide atau inovasi, program best practice yang paling relevan dilampirkan; pertanyaan umum dijawab tanpa kueri database. Asisten juga mengarahkan ke fitur lain lewat tautan di dalam jawaban. Prompt-nya ada di `prompts/umum.txt` (termasuk PETA FITUR). Brainstorm Inovasi, Ecoinovasi, dan Tanya Regulasi tetap ada sebagai mode khusus.
+
+Fitur lain di chat: judul riwayat dibuat otomatis oleh AI untuk chat baru, status langkah tampil di loader ("Mencari regulasi terkait…"), dan tombol "Word" serta "Excel" di bawah jawaban mengekspor jawaban (Excel hanya bila ada tabel).
+
+## Pencarian web
+Tombol "Web" di kotak chat menyalakan pencarian Google lewat Gemini (grounding). Jawaban disertai daftar sumber. Pengaturannya tersimpan di browser. Kalau model yang dipakai menolak fitur ini, aplikasi otomatis menjawab tanpa web dan memberi tahu di status.
+
+## Edit Dokumen Word (Generator Narasi)
+Upload file .docx dan instruksi, AI menyusun daftar operasi edit (ganti teks, ubah sel tabel, sisip atau hapus paragraf), lalu mesin menerapkannya sebagai **tracked changes** supaya bisa diterima atau ditolak di Word. Format asli dokumen dipertahankan. Hal yang tidak pasti ditulis sebagai pertanyaan, bukan ditebak. Hasil disimpan sementara di Supabase Storage dan diunduh lewat tautan yang berlaku 15 menit. Instruksi prompt-nya ada di `prompts/docedit.txt`, mesinnya di `lib/docx-engine.js`. Belum mendukung Excel dan PDF.
