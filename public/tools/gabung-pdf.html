@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabung PDF</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/tool.css"><script src="/tools/common.js"></script>
+<style>
+.mi{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.hd{cursor:grab;color:var(--ov);font-weight:800;letter-spacing:-2px;padding:4px 6px;border-radius:8px;user-select:none;touch-action:none}.hd:hover{background:var(--ac2);color:var(--ac)}
+.no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ac2);color:var(--ac);font-weight:800;font-size:12px}
+.mi.over{outline:2px dashed var(--ac);outline-offset:3px}.mi.drag{opacity:.45}
+.rg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rg input[type=text]{flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--ln);border-radius:11px;background:var(--s2);color:var(--ink);font:inherit;font-size:13px}.rg input[type=text]:focus{outline:0;border-color:var(--ac)}
+.rg input.bad{border-color:var(--rd)}
+.nm{width:100%;padding:8px 10px;border:1px solid var(--ln);border-radius:11px;background:var(--s2);color:var(--ink);font:inherit}
+.bt.s{padding:5px 10px;font-size:12px}
+.pgbar{height:8px;border-radius:9px;background:var(--s2);overflow:hidden;margin-top:10px}.pgbar i{display:block;height:100%;width:0;background:var(--gr);transition:width .25s}
+</style></head><body>
+<p class="st" style="margin:0 2px 12px">Gabungkan beberapa file PDF jadi satu. Atur urutannya dengan seret atau tombol panah, dan kalau perlu ambil halaman tertentu saja dari tiap file. Gambar JPG dan PNG juga bisa ikut digabung. Semua diproses di browser kamu, tidak ada file yang dikirim ke server.</p>
+<main class="tl"><aside class="panel">
+<h3>Nama file hasil</h3><div class="row"><input class="nm" id="nm" value="gabungan" placeholder="gabungan" style="flex:1"><span class="st">.pdf</span></div>
+<h3>Pilihan</h3>
+<div class="chkb"><input type="checkbox" id="fit" checked><label for="fit" style="display:inline">Gambar disesuaikan ke halaman A4</label></div>
+<h3>Urutan</h3><div class="row"><button class="bt s" id="az">A → Z</button><button class="bt s" id="za">Z → A</button><button class="bt s" id="rv">Balik urutan</button></div>
+<div class="st" style="margin-top:12px">Kolom halaman diisi seperti <b>1-3, 5, 8-</b>. Kosong berarti semua halaman. PDF yang dikunci password tidak bisa digabung, buka dulu kuncinya.</div></aside><section>
+<label class="drop" id="drop" style="display:block"><div style="font-weight:700;font-size:16px;color:var(--ink)">Upload PDF di sini</div><div>Tarik dan lepas, atau klik area ini. Pilih beberapa file sekaligus, bisa ditambah lagi nanti.</div><input id="f" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,.jpg,.jpeg,.png" multiple hidden></label>
+<div class="tot" id="tot" hidden><span class="st" id="sum"></span><span class="row"><button class="bt" id="clr">Bersihkan</button><button class="bt p" id="go">Gabungkan</button></span></div>
+<div class="pgbar" id="pb" hidden><i></i></div>
+<div class="list" id="q2"></div></section></main>
+<script>
+const PLIB='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+let items=[],busy=false,uid=0,dragId=null,msg='';
+/* "1-3, 5, 8-" -> [0,1,2,4,7,...]; null kalau tidak valid */
+function parseRange(s,n){s=(s||'').replace(/\s+/g,'');if(!s)return[...Array(n).keys()];const out=[];
+ for(const p of s.split(',')){if(!p)continue;const m=p.match(/^(\d*)-(\d*)$/),one=p.match(/^\d+$/);let a,b;
+  if(one){a=b=+p}else if(m&&(m[1]||m[2])){a=m[1]?+m[1]:1;b=m[2]?+m[2]:n}else return null;
+  if(a<1||b<1||a>n||b>n)return null;if(a<=b)for(let i=a;i<=b;i++)out.push(i-1);else for(let i=a;i>=b;i--)out.push(i-1)}
+ return out.length?out:null}
+const isImg=f=>/^image\/(png|jpe?g)$/.test(f.type)||/\.(png|jpe?g)$/i.test(f.name),isPdf=f=>f.type=='application/pdf'||/\.pdf$/i.test(f.name);
+async function add(fs){await loadScript(PLIB);const {PDFDocument}=PDFLib;
+ for(const f of [...fs].filter(f=>isPdf(f)||isImg(f))){const it={id:++uid,file:f,kind:isPdf(f)?'pdf':'img',pages:1,range:'',err:''};items.push(it);msg='';paint();
+  try{it.buf=new Uint8Array(await f.arrayBuffer());
+   if(it.kind=='pdf'){const d=await PDFDocument.load(it.buf,{updateMetadata:false});it.pages=d.getPageCount()}}
+  catch(e){it.err=/encrypt|password/i.test(e.message)?'PDF terkunci password, tidak bisa digabung.':'File ini tidak bisa dibaca sebagai PDF yang valid.';it.bad=true}
+  paint()}}
+const sel=()=>items.filter(i=>!i.bad);
+const cnt=it=>it.bad?0:it.kind=='img'?1:(parseRange(it.range,it.pages)||[]).length;
+function paint(){const ok=sel(),pg=ok.reduce((s,i)=>s+cnt(i),0),sz=items.reduce((s,i)=>s+i.file.size,0);
+ $('#tot').hidden=!items.length;$('#sum').textContent=msg||(items.length?`${ok.length} file · ${pg} halaman · ${fmt(sz)}`:'');
+ $('#go').disabled=busy||ok.length<2||ok.some(i=>i.kind=='pdf'&&!parseRange(i.range,i.pages));
+ $('#go').textContent=ok.length<2&&items.length?'Tambah minimal 2 file':'Gabungkan';
+ $('#q2').innerHTML=items.map((i,k)=>{const inv=i.kind=='pdf'&&!i.bad&&!parseRange(i.range,i.pages);
+  return`<div class="card seen"><div class="mi" data-id="${i.id}"><span class="hd" draggable="${!busy}" title="Seret untuk ubah urutan">⋮⋮</span><span class="no">${k+1}</span>
+  <div class="meta"><div class="n">${esc(i.file.name)}</div><div class="st">${fmt(i.file.size)} · ${i.bad?'tidak valid':i.kind=='img'?'gambar, 1 halaman':i.pages+' halaman'+(i.range&&!inv?` → diambil ${cnt(i)}`:'')}</div></div>
+  <span class="row" style="flex-wrap:nowrap"><button class="bt s" data-u="${k}" ${k==0||busy?'disabled':''} title="Naik">↑</button><button class="bt s" data-w="${k}" ${k==items.length-1||busy?'disabled':''} title="Turun">↓</button><button class="bt s" data-r="${k}" ${busy?'disabled':''}>Hapus</button></span></div>
+  ${i.kind=='pdf'&&!i.bad?`<div class="rg"><span class="st">Halaman:</span><input type="text" data-g="${i.id}" class="${inv?'bad':''}" value="${esc(i.range)}" placeholder="semua (1-${i.pages})" ${busy?'disabled':''}></div>${inv?`<div class="st warn">Rentang tidak valid. Halaman yang ada 1 sampai ${i.pages}.</div>`:''}`:''}
+  ${i.err?`<div class="st warn">${esc(i.err)}</div>`:''}</div>`}).join('')}
+const mv=(a,b)=>{msg='';if(a==b||a<0||b<0||a>=items.length||b>=items.length)return;items.splice(b,0,items.splice(a,1)[0]);paint()};
+$('#q2').onclick=e=>{const t=e.target.closest('button');if(!t||busy)return;const d=t.dataset;if(d.u!==undefined)mv(+d.u,+d.u-1);else if(d.w!==undefined)mv(+d.w,+d.w+1);else if(d.r!==undefined){items.splice(+d.r,1);paint()}};
+$('#q2').addEventListener('input',e=>{const g=e.target.dataset.g;if(g){const it=items.find(i=>i.id==g);if(it)it.range=e.target.value}});
+$('#q2').addEventListener('change',e=>{if(e.target.dataset.g)paint()});
+/* seret untuk mengurutkan */
+$('#q2').addEventListener('dragstart',e=>{const h=e.target.closest('.hd');if(!h)return;const c=h.closest('.mi');dragId=+c.dataset.id;c.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','x');try{e.dataTransfer.setDragImage(c.parentElement,20,20)}catch(_){}});
+$('#q2').addEventListener('dragend',()=>{dragId=null;paint()});
+$('#q2').addEventListener('dragover',e=>{if(dragId==null)return;const c=e.target.closest('.mi');if(!c)return;e.preventDefault();$$('.mi.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+$('#q2').addEventListener('drop',e=>{if(dragId==null)return;const c=e.target.closest('.mi');if(!c)return;e.preventDefault();const a=items.findIndex(i=>i.id==dragId),b=items.findIndex(i=>i.id==+c.dataset.id);dragId=null;mv(a,b)});
+const key=i=>i.file.name.toLowerCase();
+$('#az').onclick=()=>{if(!busy){items.sort((a,b)=>key(a).localeCompare(key(b),'id',{numeric:true}));paint()}};
+$('#za').onclick=()=>{if(!busy){items.sort((a,b)=>key(b).localeCompare(key(a),'id',{numeric:true}));paint()}};
+$('#rv').onclick=()=>{if(!busy){items.reverse();paint()}};
+$('#clr').onclick=()=>{if(!busy){items=[];$('#pb').hidden=true;paint()}};
+$('#drop').onclick=()=>$('#f').click();$('#f').onchange=e=>{add(e.target.files);e.target.value=''};
+$('#drop').addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('on')});$('#drop').addEventListener('dragleave',()=>$('#drop').classList.remove('on'));$('#drop').addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('on');add(e.dataTransfer.files)});
+/* gambar -> bytes PNG/JPG yang bisa di-embed (WebP dan lainnya lewat canvas) */
+async function imgPage(out,it,fit){const f=it.file,jpeg=/jpe?g/i.test(f.type)||/\.jpe?g$/i.test(f.name);let img;
+ try{img=jpeg?await out.embedJpg(it.buf):await out.embedPng(it.buf)}catch(_){const bm=await createImageBitmap(f),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);img=await out.embedPng(new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/png'))).arrayBuffer()))}
+ const w=img.width,h=img.height;
+ if(!fit){const p=out.addPage([w,h]);p.drawImage(img,{x:0,y:0,width:w,height:h});return}
+ const land=w>h,PW=land?841.89:595.28,PH=land?595.28:841.89,M=24,s=Math.min((PW-2*M)/w,(PH-2*M)/h,1),dw=w*s,dh=h*s,p=out.addPage([PW,PH]);
+ p.drawImage(img,{x:(PW-dw)/2,y:(PH-dh)/2,width:dw,height:dh})}
+$('#go').onclick=async()=>{busy=true;msg='';paint();const bar=$('#pb'),fill=bar.firstElementChild;bar.hidden=false;fill.style.width='0%';
+ try{await loadScript(PLIB);const {PDFDocument}=PDFLib,out=await PDFDocument.create(),ok=sel(),fit=$('#fit').checked;let k=0;
+  for(const it of ok){if(it.kind=='pdf'){const src=await PDFDocument.load(it.buf,{updateMetadata:false}),idx=parseRange(it.range,it.pages);(await out.copyPages(src,idx)).forEach(p=>out.addPage(p))}else await imgPage(out,it,fit);fill.style.width=Math.round(++k/ok.length*90)+'%';await new Promise(r=>setTimeout(r))}
+  const name=($('#nm').value.trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,'-')||'gabungan');
+  out.setTitle(name);out.setProducer('PROPER Hub');out.setCreator('PROPER Hub');
+  const bytes=await out.save({useObjectStreams:true});fill.style.width='100%';
+  const blob=new Blob([bytes],{type:'application/pdf'});dl(blob,name+'.pdf');
+  msg=`Selesai · ${out.getPageCount()} halaman · ${fmt(blob.size)}. Unduhan dimulai otomatis.`}
+ catch(e){alert('Gagal menggabungkan: '+e.message)}
+ busy=false;paint()};
+paint();
+</script></body></html>

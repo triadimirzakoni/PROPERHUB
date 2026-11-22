@@ -42,7 +42,7 @@
 - Privasi: di free tier, Google boleh memakai data yang dikirim untuk meningkatkan produknya. Pertimbangkan sebelum mengirim dokumen internal perusahaan; paket berbayar tidak begitu.
 
 ## 4. Akun dan database
-Fitur AI (chat, Smart Review, Generator Narasi) wajib login. Ruang Praktis (Scanner PDF, Kompres PNG, Kompres PDF) terbuka tanpa login dan berjalan penuh di browser.
+Fitur AI (chat, Smart Review, Generator Narasi) wajib login. Ruang Praktis (Scanner PDF, Kompres PNG, Kompres PDF, Gabung PDF) terbuka tanpa login dan berjalan penuh di browser.
 
 Database memakai Postgres di Supabase. Struktur tabel ada di `schema.sql`:
 - `users`: email, nama, password (di-hash scrypt dengan salt, tidak pernah disimpan polos), role (`admin` atau `user`)
@@ -93,6 +93,7 @@ Dibawa dari proyek "Tolong Scannin Di" dan "compressin di", gayanya disamakan de
 - Scanner PDF: 4 preset, noise, kontras, blur, tint kertas, kemiringan, margin, mode warna, A4, pilih halaman tertentu (sisanya dibiarkan asli), pratinjau langsung, proses banyak file, unduh ZIP.
 - Kompres PNG: kuantisasi warna dengan dithering, skala resolusi, batas ukuran file dengan penurunan resolusi otomatis, konversi CMYK ke RGB, tempel dengan Ctrl+V.
 - Kompres PDF (cara kerja seperti iLovePDF): teks dan vektor tidak diubah, jadi tetap tajam dan bisa dicari. Yang dikompres hanya gambar di dalam PDF (diperkecil dimensinya dan di-encode ulang jadi JPEG), metadata dihapus, dan struktur file dipadatkan. Ada 3 tingkat (Rendah, Rekomendasi, Ekstrem), pengaturan manual, dan batas ukuran file dengan penurunan kualitas otomatis. Kalau hasilnya tidak lebih kecil, file asli dikembalikan. Gambar CMYK, indexed, dan masker dibiarkan asli supaya tampilan tidak rusak.
+- Gabung PDF: gabungkan beberapa PDF jadi satu (pdf-lib, `copyPages`, teks dan vektor tidak diubah). Urutan bisa diatur dengan seret atau tombol panah, A-Z, Z-A, dan balik urutan. Tiap file bisa diambil halaman tertentu saja (contoh `1-3, 5, 8-`). Gambar JPG dan PNG boleh ikut digabung (opsi disesuaikan ke A4). Nama file hasil bisa diatur. PDF terkunci password ditolak dengan pesan jelas.
 
 
 ## Region fungsi Vercel
