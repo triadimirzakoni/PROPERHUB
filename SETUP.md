@@ -30,7 +30,8 @@
 - `ADMIN_EMAIL` (opsional): email yang otomatis jadi admin saat mendaftar. Tanpa ini, akun pertama yang mendaftar jadi admin.
 - `ALLOW_SIGNUP`: isi `false` untuk menutup pendaftaran setelah semua anggota tim punya akun
 - `NODE_ENV`: di Vercel sudah otomatis `production`, tidak perlu diisi
-- `MODELS_HI` dan `MODELS_LO`: urutan model. Biarkan default kecuali kamu mau mengubah.
+- `MODELS_HI` dan `MODELS_LO`: urutan model. Biarkan default kecuali kamu mau mengubah. Hanya model Gemini Flash-Lite yang dipakai; nama model lain di sini diabaikan.
+- `TAVILY_API_KEY` (opsional): kalau diisi, tombol "Web" di chat mencari lewat Tavily lalu hasilnya dikirim ke AI sebagai konteks. Kalau kosong, dipakai Google Search bawaan Gemini.
 
 ### Soal limit Gemini free tier (penting)
 - Limit dihitung per project Google, bukan per API key. Lima key dari satu project berbagi satu jatah yang sama, jadi rolling-nya percuma. Di aistudio.google.com/apikey pilih "Create API key in new project" untuk tiap key.
