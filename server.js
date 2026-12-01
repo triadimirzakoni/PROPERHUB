@@ -45,7 +45,7 @@ async function ai(sys,ms,parts=[],o={}){
  for(let r=0;r<K;r++)for(let mi=0;mi<models.length;mi++){const ki=(rr+r+mi)%K,id=ki+'|'+models[mi];if(seen.has(id)||(cool.get(id)||0)>Date.now())continue;seen.add(id);cands.push({m:models[mi],ki,id})}
  if(!cands.length)throw Error('Semua slot AI sedang kena limit. Limit per menit pulih sekitar 1 menit, limit harian reset sekitar pukul 15.00 WIB.');
  const think=process.env.AI_THINK=='off'?null:(process.env.AI_THINK||undefined);
- const start=(c,ctrl)=>gemini({key:KEYS[c.ki].v,model:c.m,sys,ms,parts,json:o.json,signal:ctrl.signal,think,web:o.web,onSources:(a,b)=>{if(ctrl.claim()&&o.onSources)o.onSources(a,b)},onNoWeb:m=>{if(o.onNoWeb)o.onNoWeb(m)},onDelta:x=>{if(ctrl.claim()&&o.onDelta)o.onDelta(x)},firstMs:o.firstMs||75000,totalMs:Math.max(8000,deadline-Date.now()-1000)});
+ const start=(c,ctrl)=>gemini({key:KEYS[c.ki].v,model:c.m,sys,ms,parts,json:o.json,signal:ctrl.signal,think,web:o.web,onSources:(a,b)=>{if(ctrl.claim()&&o.onSources)o.onSources(a,b)},onNoWeb:(m,why)=>{if(o.onNoWeb)o.onNoWeb(m,why)},onDelta:x=>{if(ctrl.claim()&&o.onDelta)o.onDelta(x)},firstMs:o.firstMs||75000,totalMs:Math.max(8000,deadline-Date.now()-1000)});
  const fatal=e=>!(e.name=='TimeoutError'||e.status==429||e.status==404||[403,500,502,503,529].includes(e.status)||e.kosong||(e.status==400&&/model|think/i.test(e.message)));
  const onFail=(c,e)=>{const t=Date.now();
   if(e.name=='TimeoutError')cool.set(c.id,t+(e.kind=='first'?60000:20000));
@@ -183,7 +183,7 @@ app.post('/api/chat',U,up.array('files'),G(1),W(async(q,r)=>{const {chatId,mode,
   const parts=await toParts(files,{pdfText:true}),prep=Date.now()-t0,meta={};
   let srcs=[],wctx='',gweb=!!web;
   if(web&&TAVILY){info('Mencari di web (Tavily)…');try{const rs=await tavily(text);if(rs.length){wctx=webCtx(rs);srcs=rs}else info('Pencarian web tidak menemukan hasil; dijawab tanpa web.')}catch(e){info('Pencarian web gagal ('+e.message+'); dijawab tanpa web.')}gweb=false}
-  let reply=await ai(sys+FMT+(web?WEB_NOTE+wctx:''),hist,parts,{tier:chat.mode=='reg'?'lo':'hi',web:gweb,onSources:a=>{srcs=a},onNoWeb:()=>info('Model ini belum mendukung pencarian web; dijawab tanpa web.'),onDelta:w?x=>{nd++;w({t:'d',x})}:null,onEvent:w||undefined,meta});
+  let reply=await ai(sys+FMT+(web?WEB_NOTE+wctx:''),hist,parts,{tier:chat.mode=='reg'?'lo':'hi',web:gweb,onSources:a=>{srcs=a},onNoWeb:(m,why)=>{console.warn('web search off',m,why);info('Pencarian web Google tidak tersedia'+(why?' ('+why+')':'')+'; dijawab tanpa web.')},onDelta:w?x=>{nd++;w({t:'d',x})}:null,onEvent:w||undefined,meta});
   if(srcs.length){const add='\n\n**Sumber web**\n'+srcs.slice(0,8).map(x=>`- [${String(x.title).replace(/[\[\]]/g,'').slice(0,80)}](${x.uri})`).join('\n');reply+=add;if(w)w({t:'d',x:add})}
   await tx(async c=>{await c.query('INSERT INTO messages(chat_id,role,text,created_at) VALUES($1,$2,$3,$4)',[chat.id,'assistant',S(reply),Date.now()]);await c.query('UPDATE chats SET updated_at=$1,aspek=$2 WHERE id=$3',[Date.now(),aspek??chat.aspek??'',chat.id])});
   let tt=null;if(titleP){tt=await Promise.race([titleP,new Promise(z=>setTimeout(()=>z(null),4000))]);if(tt){await pool.query('UPDATE chats SET title=$1 WHERE id=$2',[tt,chat.id]);if(w)w({t:'title',x:tt})}}
