@@ -292,6 +292,17 @@ body::after{content:"";position:fixed;inset:-100px;z-index:94;pointer-events:non
 .agbd .agc .agl{opacity:.75}.agbd .agc.act .agl{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
 .ldr.agon img{display:none}
 .nofx .agov,.nofx .agbd{display:none}@media(prefers-reduced-motion:reduce){.agov,.agbd{display:none}}
+/* tali lampu */
+.lcord{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:40;pointer-events:none;overflow:visible}
+.lc-c{fill:none;stroke:#d3cab6;stroke-width:2.6;stroke-linecap:round}.lc-t{fill:none;stroke:rgba(96,78,48,.5);stroke-width:2.6;stroke-dasharray:1.3 2.1}
+:root[data-theme=dark] .lc-c{stroke:#8d8676}:root[data-theme=dark] .lc-t{stroke:rgba(0,0,0,.5)}
+.lc-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:grab}
+.lc-b{pointer-events:auto;cursor:grab;outline:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}.lc-b:focus-visible>path{stroke:var(--ac);stroke-width:2}
+.lcord.grab .lc-b,.lcord.grab .lc-hit{cursor:grabbing}
+.lflash{position:fixed;inset:0;z-index:39;pointer-events:none}
+.lflash.on{background:radial-gradient(circle at var(--x) var(--y),rgba(255,212,140,.6),rgba(255,212,140,.16) 32%,transparent 62%);animation:lfon 900ms ease-out forwards}@keyframes lfon{from{opacity:1}to{opacity:0}}
+.lflash.off{background:radial-gradient(circle at var(--x) var(--y),rgba(0,0,0,.15),rgba(0,0,0,.45) 60%);animation:lfoff 700ms ease-out forwards}@keyframes lfoff{from{opacity:1}to{opacity:0}}
+@media print{.lcord{display:none}}
 </style></head><body><div id="app"></div><div id="dr"></div><div id="md"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -539,7 +550,7 @@ e.style.transform=`translate(-50%,-50%) translateX(${cl*R*.62}px) translateZ(${-
 document.querySelectorAll('.cdots button').forEach((b,i)=>b.classList.toggle('on',i==f));V.ci=f}
 function carTo(p){CAR.pos=p;carLay()}
 function carOpen(i){const k=Object.keys(TL)[i];go({v:'tool',tl:k})}
-function carInit(){const c=$('#car');if(!c)return;CAR.pos=V.ci;carLay();
+function carInit(){const c=$('#car');if(!c)return;CAR.pos=V.ci;carLay();if(c._init)return;c._init=1;
 c.addEventListener('pointerdown',e=>{if(e.button)return;CAR.drag={x:e.clientX,p:CAR.pos,m:0,t:e.target.closest('.cc')};c.setPointerCapture(e.pointerId)});
 c.addEventListener('pointermove',e=>{const d=CAR.drag;if(!d)return;const dx=e.clientX-d.x;if(Math.abs(dx)>5){d.m=1;c.classList.add('drag')}if(d.m)carTo(d.p-dx/170)});
 const up=e=>{const d=CAR.drag;if(!d)return;CAR.drag=null;c.classList.remove('drag');if(d.m){carTo(Math.round(CAR.pos));return}if(d.t){const i=+d.t.dataset.ci;if(i==V.ci)carOpen(i);else{const n=Object.keys(TL).length;let o=i-CAR.pos;o=((o%n)+n)%n;if(o>n/2)o-=n;carTo(Math.round(CAR.pos+o))}}};
@@ -621,7 +632,7 @@ $('#dr').innerHTML=`<div class="dsc" data-a="hdx"></div><aside class="dr ${HD.o&
 <div class="drs"><input class="f" id="hdq" placeholder="Cari judul chat…" value="${esc(HD.q)}" autocomplete="off"><div class="fcp"><button class="fc ${!HD.m?'on':''}" data-a="hdm" data-m="">Semua<em>${(V.chats||[]).length}</em></button>${Object.keys(m).map(k=>`<button class="fc ${HD.m==k?'on':''}" data-a="hdm" data-m="${k}">${CHB[k]?CHB[k][0]:k}<em>${m[k]}</em></button>`).join('')}</div></div><div class="db" id="hdl">${hdList()}</div></aside>`;moText($('#dr'))}
 
 /* ---------- split-pane Smart Review ---------- */
-function splInit(){const s=$('#spl');if(!s)return;const g=s.parentElement;let v=+(localStorage.getItem('ph_split')||44);const set=x=>{v=Math.max(28,Math.min(66,x));g.style.setProperty('--l',v+'%');s.setAttribute('aria-valuenow',Math.round(v))};set(v);
+function splInit(){const s=$('#spl');if(!s||s._init)return;s._init=1;const g=s.parentElement;let v=+(localStorage.getItem('ph_split')||44);const set=x=>{v=Math.max(28,Math.min(66,x));g.style.setProperty('--l',v+'%');s.setAttribute('aria-valuenow',Math.round(v))};set(v);
 s.addEventListener('pointerdown',e=>{e.preventDefault();s.setPointerCapture(e.pointerId);s.classList.add('on');const r=g.getBoundingClientRect(),mv=ev=>set((ev.clientX-r.left)/r.width*100),end=()=>{s.classList.remove('on');s.removeEventListener('pointermove',mv);try{localStorage.setItem('ph_split',v)}catch(_){}};s.addEventListener('pointermove',mv);s.addEventListener('pointerup',end,{once:true});s.addEventListener('pointercancel',end,{once:true})});
 s.addEventListener('keydown',e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();set(v+(e.key=='ArrowLeft'?-2:2));try{localStorage.setItem('ph_split',v)}catch(_){}}});
 s.addEventListener('dblclick',()=>{set(44);try{localStorage.setItem('ph_split',44)}catch(_){}})}
@@ -802,7 +813,57 @@ function agBoard(){if(!fxOk())return;const l=document.querySelector('.msgs .ma:l
 
 function agPost(){if(V.v=='home')requestAnimationFrame(()=>requestAnimationFrame(agIntro));if(V.v=='chat'&&V.typ)agBoard()}
 
-render();boot();
+/* ===== tali lampu: ganti tema dengan menarik tali (simulasi verlet) =====
+   Tarik bandul ke bawah sampai sakelar berbunyi; lepas, tali kembali dan berayun.
+   Keyboard: fokus bandul lalu Enter/Spasi. Dengan reduced motion: tali diam, klik langsung ganti tema. */
+const CORD={N:14,L:92,AMAX:24,TRIG:15,p:[],a:0,av:0,drag:null,clicked:0,run:0,svg:null,path:null,path2:null,hit:null,bead:null,mount:null,ax:0,ay:0,last:null};
+function cordAnchor(){const tp=$('.tp'),b=tp?tp.getBoundingClientRect().bottom:52;CORD.ax=innerWidth-(innerWidth<=980?22:30);CORD.ay=Math.max(0,b)}
+function cordReset(){cordAnchor();const s=CORD.L/(CORD.N-1);CORD.p=[...Array(CORD.N)].map((_,i)=>({x:CORD.ax,y:CORD.ay+i*s,px:CORD.ax,py:CORD.ay+i*s}))}
+function cordMake(){if(CORD.svg)return;const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('class','lcord');s.setAttribute('aria-hidden','false');
+ s.innerHTML=`<defs><linearGradient id="lcb" x1="0" x2="1"><stop offset="0" stop-color="#7a5a22"/><stop offset=".35" stop-color="#e3c27a"/><stop offset=".55" stop-color="#f4dc9c"/><stop offset="1" stop-color="#8e6a2a"/></linearGradient>
+ <linearGradient id="lcm" x1="0" x2="1"><stop offset="0" stop-color="#9aa09a"/><stop offset=".5" stop-color="#e9ece6"/><stop offset="1" stop-color="#7f857f"/></linearGradient></defs>
+ <path class="lc-hit"/><path class="lc-c"/><path class="lc-t"/>
+ <g class="lc-m"><rect x="-9" y="-3" width="18" height="7" rx="2" fill="url(#lcm)"/><circle cy="4" r="2.4" fill="#6c716b"/></g>
+ <g class="lc-b" tabindex="0" role="button" aria-label="Tarik tali untuk ganti tema terang/gelap"><rect class="lc-bh" x="-18" y="-6" width="36" height="52" fill="transparent"/>
+ <path d="M-2.2 0h4.4l1 5c4.6 2.2 7.2 8.6 7.2 15.5 0 8.5-4.2 14.5-10.4 14.5S-10.4 29-10.4 20.5c0-6.9 2.6-13.3 7.2-15.5z" fill="url(#lcb)" stroke="rgba(60,40,10,.45)" stroke-width=".8"/>
+ <ellipse cx="-3.6" cy="16" rx="1.6" ry="6.5" fill="rgba(255,255,255,.55)"/><path d="M-7.6 28.5h15.2" stroke="rgba(60,40,10,.35)" stroke-width="1"/></g>`;
+ document.body.append(s);CORD.svg=s;CORD.path=s.querySelector('.lc-c');CORD.path2=s.querySelector('.lc-t');CORD.hit=s.querySelector('.lc-hit');CORD.bead=s.querySelector('.lc-b');CORD.mount=s.querySelector('.lc-m');
+ cordReset();cordDraw();
+ const down=e=>{e.preventDefault();cordAudio();const q=CORD.p[CORD.N-1];CORD.drag={id:e.pointerId,ox:q.x-e.clientX,oy:q.y-e.clientY,tx:q.x,ty:q.y};s.classList.add('grab');try{e.target.setPointerCapture(e.pointerId)}catch(_){}cordKick();
+  if(!fxOk()){cordToggle();CORD.drag=null}};
+ const move=e=>{const d=CORD.drag;if(d&&e.pointerId==d.id){d.tx=e.clientX+d.ox;d.ty=e.clientY+d.oy;cordKick();return}
+  if(!d&&fxOk()&&CORD.p.length){const mx=e.movementX||0,my=e.movementY||0;let hit=0;for(let i=2;i<CORD.N;i++){const q=CORD.p[i];if(Math.abs(q.x-e.clientX)<22&&Math.abs(q.y-e.clientY)<22){q.px-=mx*.35;q.py-=my*.12;hit=1}}if(hit)cordKick()}};
+ const up=e=>{if(CORD.drag&&e.pointerId==CORD.drag.id){CORD.drag=null;s.classList.remove('grab');cordKick()}};
+ CORD.bead.addEventListener('pointerdown',down);CORD.hit.addEventListener('pointerdown',down);addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ CORD.bead.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();cordAudio();cordAutoPull()}});
+ addEventListener('resize',()=>{const ox=CORD.ax,oy=CORD.ay;cordAnchor();const dx=CORD.ax-ox,dy=CORD.ay-oy;CORD.p.forEach(q=>{q.x+=dx;q.px+=dx;q.y+=dy;q.py+=dy});cordDraw()})}
+async function cordAutoPull(){if(!fxOk()){cordToggle();return}const q=CORD.p[CORD.N-1],x=q.x,y=q.y;CORD.drag={id:-1,ox:0,oy:0,tx:x,ty:y};cordKick();
+ for(let i=1;i<=10;i++){CORD.drag.ty=y+i*3.4;CORD.drag.tx=x;await new Promise(r=>requestAnimationFrame(r))}await new Promise(r=>setTimeout(r,90));CORD.drag=null;cordKick()}
+let CAX=null;function cordAudio(){try{CAX=CAX||new (window.AudioContext||window.webkitAudioContext)();if(CAX.state=='suspended')CAX.resume()}catch(_){}}
+function cordTick(){if(!CAX)return;try{const t=CAX.currentTime,n=Math.floor(CAX.sampleRate*.03),b=CAX.createBuffer(1,n,CAX.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,6);
+ const s=CAX.createBufferSource(),f=CAX.createBiquadFilter(),g=CAX.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2600;f.Q.value=1.4;g.gain.value=.22;s.connect(f).connect(g).connect(CAX.destination);s.start(t)}catch(_){}}
+function cordToggle(){const toLight=themeNow()=='dark';cordTick();H.th();cordFlash(toLight)}
+function cordFlash(toLight){if(!fxOk())return;const f=document.createElement('div');f.className='lflash '+(toLight?'on':'off');f.style.setProperty('--x',CORD.ax+'px');f.style.setProperty('--y',CORD.ay+'px');document.body.append(f);setTimeout(()=>f.remove(),900)}
+function cordKick(){if(!CORD.run){CORD.run=1;requestAnimationFrame(cordStep)}}
+function cordStep(){CORD.run=0;const P=CORD.p,N=CORD.N,s=CORD.L/(N-1),G=.42,D=.978,d=CORD.drag;
+ if(d){const dx=d.tx-CORD.ax,dy=d.ty-CORD.ay,dist=Math.hypot(dx,dy),mx=CORD.L+CORD.AMAX;if(dist>mx){d.tx=CORD.ax+dx/dist*mx;d.ty=CORD.ay+dy/dist*mx}
+  const pull=Math.max(0,Math.min(CORD.AMAX,Math.hypot(d.tx-CORD.ax,d.ty-CORD.ay)-CORD.L));CORD.a+=(pull-CORD.a)*.6;CORD.av=0}
+ else{CORD.av+=-.28*CORD.a-.32*CORD.av;CORD.a+=CORD.av;if(CORD.a<0&&CORD.a>-.3)CORD.a=0}
+ if(CORD.a>=CORD.TRIG&&!CORD.clicked){CORD.clicked=1;cordToggle()}if(CORD.a<5)CORD.clicked=0;
+ let e=0;for(let i=1;i<N;i++){const q=P[i];if(d&&i==N-1)continue;const vx=(q.x-q.px)*D,vy=(q.y-q.py)*D;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+G;e+=Math.abs(vx)+Math.abs(vy)}
+ if(d){const q=P[N-1];q.px=q.x;q.py=q.y;q.x+=(d.tx-q.x)*.55;q.y+=(d.ty-q.y)*.55}
+ P[0].x=P[0].px=CORD.ax;P[0].y=P[0].py=CORD.ay+CORD.a;
+ for(let k=0;k<16;k++){for(let i=0;i<N-1;i++){const a=P[i],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,dl=Math.hypot(dx,dy)||1,df=(dl-s)/dl;
+  const fa=i==0?0:(d&&i+1==N-1?1:.5),fb=d&&i+1==N-1?0:(i==0?1:.5);a.x+=dx*df*fa;a.y+=dy*df*fa;b.x-=dx*df*fb;b.y-=dy*df*fb}}
+ e=0;for(let i=1;i<N;i++)e+=Math.abs(P[i].x-P[i].px)+Math.abs(P[i].y-P[i].py);cordDraw();if(d||e>.15||Math.abs(CORD.a)>.05||Math.abs(CORD.av)>.02)cordKick()}
+function cordDraw(){const P=CORD.p,N=CORD.N;if(!P.length)return;let dd=`M${P[0].x.toFixed(1)} ${(P[0].y-CORD.a).toFixed(1)}L${P[0].x.toFixed(1)} ${P[0].y.toFixed(1)}`;
+ for(let i=1;i<N-1;i++){const mx=(P[i].x+P[i+1].x)/2,my=(P[i].y+P[i+1].y)/2;dd+=`Q${P[i].x.toFixed(1)} ${P[i].y.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`}dd+=`L${P[N-1].x.toFixed(1)} ${P[N-1].y.toFixed(1)}`;
+ CORD.path.setAttribute('d',dd);CORD.path2.setAttribute('d',dd);CORD.hit.setAttribute('d',dd);
+ const a=P[N-2],b=P[N-1],ang=Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI;CORD.bead.setAttribute('transform',`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${(-ang).toFixed(1)})`);
+ CORD.mount.setAttribute('transform',`translate(${CORD.ax} ${CORD.ay-2})`)}
+function cordInit(){cordMake();cordAnchor();cordKick()}
+
+render();boot();cordInit();
 
 
 
