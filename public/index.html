@@ -277,6 +277,21 @@ body::after{content:"";position:fixed;inset:-100px;z-index:94;pointer-events:non
 .nofx .hud,.nofx body::after,.nofx .gld{display:none}.nofx .wr>span,.nofx .stg{animation:none!important}
 @media(hover:none){.hud,.gld{display:none}}
 @media(prefers-reduced-motion:reduce){.hud,body::after,.gld{display:none}.rv:not(.in),.bento>.bn.rv:not(.in){opacity:1}}
+/* kursor agen */
+.agov{position:fixed;inset:0;z-index:93;pointer-events:none}.agov.out{opacity:0;transition:opacity .35s}
+.agsk{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:500 10.5px var(--fm);letter-spacing:.06em;color:var(--mu);background:var(--sf);border:1px solid var(--ln);border-radius:99px;padding:5px 12px;animation:fi .4s .6s both}
+.agc{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transition:opacity .35s}.agc svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));transition:transform .18s var(--sp)}.agc.clk svg{animation:agk .28s var(--sp)}@keyframes agk{50%{transform:scale(.78)}}
+.agl{position:absolute;left:13px;top:15px;white-space:nowrap;font:600 10.5px/1 var(--fu);color:#fff;background:var(--c);padding:4px 7px;border-radius:2px 7px 7px 7px}.agc.gone{opacity:0}
+.agsel{position:fixed;z-index:93;pointer-events:none;border:1.5px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 6%,transparent);transition:opacity .3s}.agsel.out{opacity:0}
+.agsel b{position:absolute;left:-1px;top:-20px;font:600 10px var(--fu);color:#fff;background:var(--c);padding:3px 6px;border-radius:4px 4px 0 0}.agsel i{position:absolute;right:-1px;bottom:-19px;font:500 9.5px var(--fm);font-style:normal;color:#fff;background:var(--c);padding:3px 5px;border-radius:0 0 4px 4px}
+.agp{opacity:0!important}.agp .wr>span{animation-play-state:paused!important}.agin{animation:agpop .6s var(--e) both}@keyframes agpop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.agd{transition:translate .7s cubic-bezier(.6,0,.25,1),rotate .7s cubic-bezier(.6,0,.25,1),opacity .3s,box-shadow .3s;opacity:.6}.agd.agg{opacity:1;box-shadow:var(--sh3)}
+.agw{flex:1;min-width:0;max-width:calc(100% - 42px);border:1px solid var(--ln);border-radius:4px 14px 14px 14px;background:var(--sf);padding:10px 14px 12px}
+.agbd{position:relative;height:120px;overflow:hidden;border-bottom:1px dashed var(--ln);margin-bottom:8px}
+.agln{position:absolute;height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 35%,var(--s2));width:0;animation:agw .5s cubic-bezier(.6,0,.25,1) forwards}@keyframes agw{to{width:var(--w)}}
+.agbd .agc .agl{opacity:.75}.agbd .agc.act .agl{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.ldr.agon img{display:none}
+.nofx .agov,.nofx .agbd{display:none}@media(prefers-reduced-motion:reduce){.agov,.agbd{display:none}}
 </style></head><body><div id="app"></div><div id="dr"></div><div id="md"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -723,7 +738,69 @@ function carAuto(){clearInterval(CAP);if(!fxOk())return;CAP=setInterval(()=>{con
 const VIX=['home','sr','chat','nr','tool','adm','auth'];
 function moPost(){const p=$('.tp .pst');if(p&&!p.querySelector('.tcd'))p.insertAdjacentHTML('beforeend',`<span class="tcd">${tcTxt()}</span>`);
  const cr=$('.tp .cr');if(cr&&!cr.querySelector('.vix'))cr.insertAdjacentHTML('afterbegin',`<span class="vix">${String(VIX.indexOf(V.v)+1).padStart(2,'0')} / ${String(VIX.length).padStart(2,'0')}</span>`);
- moText();moEnter();moObs();moGlide();if(V.v=='home'){moType();carAuto()}}
+ moText();moEnter();moObs();moGlide();if(V.v=='home'){moType();carAuto()}agPost()}
+
+/* ===== kursor agen: intro "agen AI membangun beranda" (sekali per sesi) + loader jawaban AI di chat =====
+   Kursor = SVG biasa digerakkan dengan WAAPI (transform). Mati bila efek gerak dimatikan / reduced motion. */
+const AGC={Gemini:'var(--ac)',Regulasi:'var(--bl)','Best Practice':'var(--ok)','Smart Review':'var(--wa)',Narasi:'var(--pink)',Riset:'var(--lav)',LCA:'var(--teal)',Web:'var(--or)',Pembaca:'var(--sap)'};
+const AGSVG='<svg viewBox="0 0 16 20" width="16" height="20"><path d="M1 1l13 8.2-6 .9-3.2 5.6z" fill="var(--c)" stroke="var(--base)" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function agMake(name,host){const e=document.createElement('div');e.className='agc';e.style.setProperty('--c',AGC[name]||'var(--ac)');e.innerHTML=AGSVG+`<span class="agl">${esc(name)}</span>`;(host||document.body).append(e);e._x=0;e._y=0;return e}
+function agAt(e,x,y){e._x=x;e._y=y;e.style.transform=`translate(${x}px,${y}px)`}
+function agMove(e,x,y,d=600,arc=.18){const x0=e._x,y0=e._y,mx=(x0+x)/2+(y-y0)*arc,my=(y0+y)/2-(x-x0)*arc;e._x=x;e._y=y;
+ const a=e.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${mx}px,${my}px)`,offset:.5},{transform:`translate(${x}px,${y}px)`}],{duration:d,easing:'cubic-bezier(.6,0,.25,1)',fill:'forwards'});
+ e._a=a;return a.finished.catch(()=>{}).then(()=>{e.style.transform=`translate(${x}px,${y}px)`;a.cancel()})}
+const agClick=e=>{e.classList.remove('clk');void e.offsetWidth;e.classList.add('clk')};
+function agSel(r,name,d=420){const s=document.createElement('div');s.className='agsel';s.style.setProperty('--c',AGC[name]||'var(--ac)');Object.assign(s.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});s.innerHTML=`<b>${esc(name)}</b><i>${Math.round(r.width)} × ${Math.round(r.height)}</i>`;document.body.append(s);
+ s.animate([{clipPath:'inset(0 100% 100% 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:d,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),320)},d+380);return s}
+
+/* ---------- intro beranda ---------- */
+let AGI=null;
+function agIntroOk(){if(!fxOk()||innerWidth<=980)return false;try{return!sessionStorage.getItem('ph_intro')}catch(_){return false}}
+function agIntro(){if(AGI||!agIntroOk()||V.v!='home'||scrollY>40)return;try{sessionStorage.setItem('ph_intro','1')}catch(_){}
+ const home=$('.home');if(!home)return;const q=s=>home.querySelector(s);
+ const T={h:q('.hh'),ask:q('.ask'),sr:q('.b-sr'),tool:q('.b-tool'),modes:[...home.querySelectorAll('.bento>[data-mk]')],qs:q('.qs')};
+ if(!T.h||!T.ask||!T.sr)return;
+ const ov=document.createElement('div');ov.className='agov';ov.innerHTML='<span class="agsk">Klik atau tekan tombol apa saja untuk melewati</span>';document.body.append(ov);
+ const ag={};let dead=0;AGI={ov,ag};
+ const pend=[T.h,T.ask,T.qs,...T.modes].filter(Boolean);pend.forEach(e=>e.classList.add('agp'));
+ const drag=[[T.sr,-90,46,-2.5],[T.tool,110,-30,2]].filter(x=>x[0]);drag.forEach(([e,dx,dy,r])=>{e.classList.add('agd');e.style.translate=`${dx}px ${dy}px`;e.style.rotate=r+'deg'});
+ const finish=()=>{if(dead)return;dead=1;removeEventListener('pointerdown',finish,true);removeEventListener('keydown',finish,true);removeEventListener('wheel',finish,true);
+  pend.forEach(e=>e.classList.remove('agp'));drag.forEach(([e])=>{e.style.translate='';e.style.rotate='';setTimeout(()=>e.classList.remove('agd'),500)});
+  Object.values(ag).forEach(a=>{a.classList.add('gone');setTimeout(()=>a.remove(),400)});ov.classList.add('out');setTimeout(()=>ov.remove(),400);document.querySelectorAll('.agsel').forEach(s=>s.remove());AGI=null};
+ addEventListener('pointerdown',finish,true);addEventListener('keydown',finish,true);addEventListener('wheel',finish,{capture:true,passive:true});
+ const W=innerWidth,Hh=innerHeight,start={Gemini:[-30,Hh*.2],Regulasi:[W+20,Hh*.35],'Best Practice':[-30,Hh*.9],'Smart Review':[W+20,Hh*.95],Narasi:[W*.5,Hh+30]};
+ Object.entries(start).forEach(([n,[x,y]])=>{ag[n]=agMake(n,ov);agAt(ag[n],x,y)});
+ const R=e=>e.getBoundingClientRect(),live=()=>!dead;
+ const reveal=e=>{e.classList.remove('agp');e.classList.add('agin');setTimeout(()=>e.classList.remove('agin'),700)};
+ const seq={
+  async Gemini(a){const h=T.h.querySelector('h1')||T.h,r=R(h);await agMove(a,r.left+4,r.top+r.height*.55,460);if(!live())return;agClick(a);reveal(T.h);
+   const n=h.querySelectorAll('.wr').length||6;for(let i=1;i<=n&&live();i++){await agMove(a,r.left+r.width*(i/n),r.top+r.height*(.35+.4*(i%2)),150,0)}},
+  async Regulasi(a){await sleep(60);const r=R(T.ask);await agMove(a,r.right-24,r.top+6,480);if(!live())return;agSel(r,'Regulasi');await agMove(a,r.left+8,r.bottom-4,420,.05);if(!live())return;agClick(a);reveal(T.ask);if(T.qs){const r2=R(T.qs);await agMove(a,r2.left+40,r2.top+12,320);agClick(a);reveal(T.qs)}},
+  async 'Best Practice'(a){await sleep(120);const[e,dx,dy]=drag[0]||[];if(!e)return;const r=R(e);await agMove(a,r.left+28,r.top+22,480);if(!live())return;agClick(a);e.classList.add('agg');
+   e.style.translate='0px 0px';e.style.rotate='0deg';await agMove(a,r.left+28-dx,r.top+22-dy,700,.08);e.classList.remove('agg');if(live())agSel(R(e),'Best Practice',300)},
+  async 'Smart Review'(a){await sleep(200);const[e,dx,dy]=drag[1]||[];if(!e)return;const r=R(e);await agMove(a,r.right-40,r.top+22,480);if(!live())return;agClick(a);e.classList.add('agg');
+   e.style.translate='0px 0px';e.style.rotate='0deg';await agMove(a,r.right-40-dx,r.top+22-dy,700,-.08);e.classList.remove('agg')},
+  async Narasi(a){await sleep(300);for(const m of T.modes){if(!live())return;const r=R(m);if(r.top>Hh-20){reveal(m);continue}await agMove(a,r.left+r.width*.5,r.top+30,260);agClick(a);reveal(m)}}};
+ Promise.all(Object.entries(seq).map(([n,f])=>f(ag[n]).catch(()=>{}))).then(async()=>{if(dead)return;await sleep(260);
+  await Promise.all(Object.values(ag).map((a,i)=>agMove(a,i%2?W+40:-40,a._y+(i%2?-60:60),520)));finish()});
+ setTimeout(finish,6000)}
+
+/* ---------- loader jawaban AI: beberapa agen "menulis" di area jawaban ---------- */
+const AGM={umum:['Gemini','Riset','Regulasi'],inov:['Gemini','Best Practice','Riset'],eco:['Gemini','LCA','Best Practice'],reg:['Gemini','Regulasi','Pembaca']};
+function agStatusAgent(t){return/regulasi/i.test(t)?'Regulasi':/best practice|program/i.test(t)?'Best Practice':/web|tavily/i.test(t)?'Web':/lampiran|membaca/i.test(t)?'Pembaca':/gemini|model|menjawab|menghubungi/i.test(t)?'Gemini':null}
+function agBoard(){if(!fxOk())return;const l=document.querySelector('.msgs .ma:last-child .ldr');if(!l||l.closest('.agw'))return;
+ const w=document.createElement('div');w.className='agw';l.replaceWith(w);const bd=document.createElement('div');bd.className='agbd';w.append(bd,l);l.classList.add('agon');
+ const names=(AGM[V.ck]||AGM.umum).concat(V.web&&!(AGM[V.ck]||[]).includes('Web')?['Web']:[]),cs=names.map(n=>{const a=agMake(n,bd);agAt(a,20+Math.random()*60,20+Math.random()*40);return a});
+ const ln=[];let alive=1;
+ const mu=l.querySelector('.mu');const mo=mu&&new MutationObserver(()=>{const n=agStatusAgent(mu.textContent);cs.forEach(a=>a.classList.toggle('act',a.querySelector('.agl').textContent==n))});mo&&mo.observe(mu,{childList:true,characterData:true,subtree:true});
+ const work=async a=>{while(alive){if(!bd.isConnected){alive=0;mo&&mo.disconnect();return}const W=bd.clientWidth,Hb=bd.clientHeight,row=Math.floor(Math.random()*5),x=14+Math.random()*(W*.45),y=12+row*((Hb-24)/5);
+  await agMove(a,x,y,520+Math.random()*420,(Math.random()-.5)*.3);if(!alive||!bd.isConnected)return;agClick(a);
+  const b=document.createElement('i');b.className='agln';b.style.cssText=`left:${x+6}px;top:${y+8}px;--c:${a.style.getPropertyValue('--c')};--w:${40+Math.random()*(W-x-60)}px`;bd.append(b);ln.push(b);if(ln.length>9)ln.shift().remove();
+  const wx=Math.min(W-20,x+parseFloat(b.style.getPropertyValue('--w')));await agMove(a,wx,y+2,500,0);await sleep(120+Math.random()*300)}};
+ cs.forEach((a,i)=>setTimeout(()=>work(a),i*220))}
+
+function agPost(){if(V.v=='home')requestAnimationFrame(()=>requestAnimationFrame(agIntro));if(V.v=='chat'&&V.typ)agBoard()}
 
 render();boot();
 
