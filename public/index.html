@@ -282,7 +282,7 @@ body::after{content:"";position:fixed;inset:-100px;z-index:94;pointer-events:non
 .agsk{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font:500 10.5px var(--fm);letter-spacing:.06em;color:var(--mu);background:var(--sf);border:1px solid var(--ln);border-radius:99px;padding:5px 12px;animation:fi .4s .6s both}
 .agc{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transition:opacity .35s}.agc svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));transition:transform .18s var(--sp)}.agc.clk svg{animation:agk .28s var(--sp)}@keyframes agk{50%{transform:scale(.78)}}
 .agl{position:absolute;left:13px;top:15px;white-space:nowrap;font:600 10.5px/1 var(--fu);color:#fff;background:var(--c);padding:4px 7px;border-radius:2px 7px 7px 7px}.agc.gone{opacity:0}
-.agsel{position:fixed;z-index:93;pointer-events:none;border:1.5px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 6%,transparent);transition:opacity .3s}.agsel.out{opacity:0}
+.agsel{position:fixed;z-index:100;pointer-events:none;border:1.5px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 6%,transparent);transition:opacity .3s}.agsel.out{opacity:0}
 .agsel b{position:absolute;left:-1px;top:-20px;font:600 10px var(--fu);color:#fff;background:var(--c);padding:3px 6px;border-radius:4px 4px 0 0}.agsel i{position:absolute;right:-1px;bottom:-19px;font:500 9.5px var(--fm);font-style:normal;color:#fff;background:var(--c);padding:3px 5px;border-radius:0 0 4px 4px}
 .agp{opacity:0!important}.agp .wr>span{animation-play-state:paused!important}.agin{animation:agpop .6s var(--e) both}@keyframes agpop{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .agd{transition:translate .7s cubic-bezier(.6,0,.25,1),rotate .7s cubic-bezier(.6,0,.25,1),opacity .3s,box-shadow .3s;opacity:.6}.agd.agg{opacity:1;box-shadow:var(--sh3)}
@@ -303,6 +303,18 @@ body::after{content:"";position:fixed;inset:-100px;z-index:94;pointer-events:non
 .lflash.on{background:radial-gradient(circle at var(--x) var(--y),rgba(255,212,140,.6),rgba(255,212,140,.16) 32%,transparent 62%);animation:lfon 900ms ease-out forwards}@keyframes lfon{from{opacity:1}to{opacity:0}}
 .lflash.off{background:radial-gradient(circle at var(--x) var(--y),rgba(0,0,0,.15),rgba(0,0,0,.45) 60%);animation:lfoff 700ms ease-out forwards}@keyframes lfoff{from{opacity:1}to{opacity:0}}
 @media print{.lcord{display:none}}
+/* ===== bab cerita beranda ===== */
+.ms{margin-top:72px}.msh{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--ln)}
+.ms h2{font-size:clamp(26px,3.8vw,44px);line-height:1.1;letter-spacing:-.03em;margin:20px 0 10px;max-width:900px}.ms h2 em{color:var(--ac)}.ms>p{color:var(--mu);max-width:620px;margin:0}
+.ms-n,.ms-d,.ms-f{display:grid;gap:10px;margin-top:22px}.ms-n,.ms-f{grid-template-columns:repeat(4,minmax(0,1fr))}.ms-d{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ms-n>div,.ms-f>div,.ms-d>button{border:1px solid var(--ln);border-radius:14px;background:var(--sf);padding:16px;min-width:0}
+.ms-n b{display:block;font:500 clamp(34px,4.6vw,54px)/1 var(--fm);font-variant-numeric:tabular-nums}.ms-n span{display:block;margin-top:8px;color:var(--mu);font-size:12px}
+.ms-d>button{display:grid;grid-template-columns:22px 62px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:11px 13px}.ms-d>button:hover{border-color:var(--ac)}
+.ms-d small,.ms-f small{font:500 10.5px var(--fm);color:var(--ov)}.ms-d b{font:600 11.5px var(--fm);color:var(--ac)}.ms-d span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.ms-d i{grid-column:1/-1;height:3px;border-radius:9px;background:var(--ac);transform-origin:left;transform:scaleX(0);transition:transform 900ms var(--e) 250ms}.ms-d>button.in i{transform:scaleX(var(--f))}
+.ms-f>div{border-top:3px solid var(--ac)}.ms-f b{display:block;margin:10px 0 6px;font-size:15px}.ms-f p{margin:0;color:var(--mu);font-size:12.5px;line-height:1.55}
+@media(max-width:900px){.ms-n,.ms-f{grid-template-columns:repeat(2,minmax(0,1fr))}.ms-d{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ms-f{grid-template-columns:minmax(0,1fr)}.ms{margin-top:52px}}
 </style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script></head><body><div id="app"></div><div id="dr"></div><div id="md"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -524,6 +536,12 @@ const tday=()=>new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeri
 function carH(){const ks=Object.keys(TL);return`<div class="car" id="car" tabindex="0" role="listbox" aria-label="Ruang Praktis: geser, scroll horizontal, atau tombol panah">
 <div class="stg">${ks.map((k,i)=>`<div class="cc" data-ci="${i}" role="option" aria-label="${TL[k][0]}"><span class="bi">${ic(TLX[k][0])}</span><b>${TL[k][0]}</b><small>${TLX[k][1]}</small><kbd>Enter untuk buka</kbd></div>`).join('')}</div></div>
 <div class="cdots">${ks.map((k,i)=>`<button data-a="cgo" data-i="${i}" aria-label="${TL[k][0]}"></button>`).join('')}</div>`}
+/* bab cerita di bawah bento: kerangka penilaian, peta dokumen, alur kerja */
+function story(){const MAX=Math.max(...DATA.map(A=>A.p.length)),NSEC=DATA.reduce((n,A)=>n+new Set(A.p.map(p=>p.s)).size,0);
+const head=(no,a,b)=>`<div class="msh rv"><span class="bk">${no} / ${a}</span><span class="bk">${b}</span></div>`;
+return`<section class="ms">${head('01','Kerangka penilaian','Periode 2027')}<h2 class="rv">Penilaian ini bukan satu angka. <em>Ia dirakit dari bukti.</em></h2><p class="rv">Semua kriteria masuk ke satu alur: pilih dokumen, cari poin, lampirkan bukti, lalu baca temuannya.</p><div class="ms-n">${[[DATA.length,'Dokumen penilaian'],[NPT,'Total kriteria'],[NBW,'Poin berbobot'],[NSEC,'Bagian pembahasan']].map((x,i)=>`<div class="rv" style="--d:${i*60}ms"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>
+<section class="ms">${head('02','Peta dokumen','Klik untuk membuka daftar poin')}<h2 class="rv">${DATA.length} dokumen, satu logika.</h2><div class="ms-d">${DATA.map((A,i)=>`<button class="rv" style="--d:${Math.min(i,8)*35}ms;--f:${(A.p.length/MAX).toFixed(3)}" data-a="bsa" data-i="${i}"><small>${String(i+1).padStart(2,'0')}</small><b>${esc(A.s)}</b><span>${esc(A.n)}</span><small>${A.p.length} poin</small><i></i></button>`).join('')}</div></section>
+<section class="ms">${head('03','Alur kerja','Empat langkah')}<h2 class="rv">Dari poin ke bukti, tanpa bolak-balik.</h2><div class="ms-f">${[['Pilih dokumen','Mulai dari dokumen dan bagian yang sudah dipetakan.'],['Tandai satu poin','Cari kriteria berdasarkan nomor, bagian, atau kata kunci.'],['Lampirkan bukti','PDF, Word, Excel, atau gambar ditinjau di panel yang sama.'],['Baca temuan','AI memberi temuan: ok, perlu dicek, atau kurang.']].map((x,i)=>`<div class="rv" style="--d:${i*90}ms"><small>0${i+1}</small><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div></section>`}
 function home(){const u=V.user,ch=(V.chats||[]).slice(0,5),adm1=u&&u.role=='admin';
 const mode=(k,d)=>{const c=CHB[k];return`<div class="bn ck2 rv" style="--d:${d}ms" data-a="nc" data-k="${k}" data-mk="${k}"><div class="bh"><span class="bi">${ic(c[2])}</span><button class="ib bx" data-a="mx" data-k="${k}" title="Buka cepat" aria-label="Buka cepat ${c[0]}">${ic('plus')}</button></div><h2>${c[0]}</h2><p>${esc(c[5])}</p><div class="bf">${k=='reg'?'Permen LH/BPLH 7/2025':k=='umum'?'Database otomatis':k=='inov'?'+ best practice':'LCA · sirkular'}<span class="arw">→</span></div></div>`};
 return`<div class="home">
@@ -540,7 +558,7 @@ ${['umum','inov','eco','reg'].map((k,i)=>mode(k,160+i*40)).join('')}
 <div class="bn ck2 b-w2 rv" style="--d:320ms" data-a="go" data-v="nr"><div class="bh"><span class="bi">${ic('pen')}</span><span class="bk">Generator Narasi · periode 2027</span></div><h2>Siapkan dokumen tahun ini dari file tahun lalu</h2><div class="kh"><span class="tg b">XLSX</span><span>Hasil Absolut: rekap disusun ulang per aspek, 2027 sampai 2023</span><span class="tg b">DOCX</span><span>Narasi Simpel: isian ditulis ulang, bagian lama ditandai merah</span><span class="tg b">DOCX</span><span>Edit Dokumen Word: revisi sebagai tracked changes</span></div><div class="bf">3 alat<span class="arw">Buka →</span></div></div>
 <div class="bn rv" style="--d:360ms"><div class="bh"><span class="bi">${ic('book')}</span><span class="bk">Riwayat</span>${u?`<button class="ib bx" data-a="hd" title="Semua riwayat">${ic('menu')}</button>`:''}</div>${!u?'<p>Masuk untuk menyimpan riwayat chat dan lampiran.</p><div class="bf"><button class="bt s p" data-a="ar2">Masuk</button></div>':ch.length?`<div class="rl">${ch.map(c=>`<button data-a="oc" data-id="${c.id}" title="${esc(c.title)}">${ic(CHB[c.mode]?CHB[c.mode][2]:'bulb')}<span>${esc(c.title)}</span><em>${ago(c.updated_at)}</em></button>`).join('')}</div><div class="bf">${V.chats.length} chat<button class="bt s g sp" data-a="hd">Semua</button></div>`:'<p>Belum ada chat. Mulai dari kotak di atas.</p>'}</div>
 <div class="bn rv" style="--d:400ms"><div class="bh"><span class="bi">${ic(adm1?'adm':'sun')}</span><span class="bk">${adm1?'Admin':'Ruang kerja'}</span></div>${adm1?'<h2>Panel Admin</h2><p>Isi database best practice dan regulasi, cek koneksi AI.</p><div class="bf"><button class="bt s" data-a="go" data-v="adm">Buka panel</button></div>':`<h2>Pintasan</h2><div class="kh"><kbd>${kmod()} K</kbd><span>Palet perintah</span><kbd>${kmod()} /</kbd><span>Riwayat chat</span><kbd>${kmod()} Enter</kbd><span>Kirim dari jendela cepat</span></div><div class="bf"><button class="bt s" data-a="th">Ganti tema</button></div>`}</div>
-</div></div>`}
+</div>${story()}</div>`}
 
 /* ---------- carousel 3D ---------- */
 const CAR={pos:0,drag:null,wl:0};
@@ -685,7 +703,7 @@ function cnt(e){if(!fxOk()||e._cnt)return;const fin=e.dataset.fin||(e.dataset.fi
 
 let MIO=null;
 function moObs(){MIO&&MIO.disconnect();if(!fxOk())return;MIO=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;const t=x.target;MIO.unobserve(t);if(t.matches('.cu'))cnt(t);else scr(t)}),{threshold:.4});
- document.querySelectorAll('.pg .eb>span,.bk,.mtr span,.hgrp,.vix').forEach(e=>MIO.observe(e));document.querySelectorAll('.mtr b,.hh .meta b').forEach(e=>{e.classList.add('cu');MIO.observe(e)})}
+ document.querySelectorAll('.pg .eb>span,.bk,.mtr span,.hgrp,.vix').forEach(e=>MIO.observe(e));document.querySelectorAll('.mtr b,.hh .meta b,.ms-n b').forEach(e=>{e.classList.add('cu');MIO.observe(e)})}
 
 /* --- stagger masuk halaman --- */
 function moEnter(){const pg=$('.pg.an');if(!pg||!fxOk())return;const root=pg.firstElementChild&&pg.firstElementChild.matches('.home,.land,.cv')&&pg.children.length==1?pg.firstElementChild:pg;
@@ -811,7 +829,7 @@ function agBoard(){if(!fxOk())return;const l=document.querySelector('.msgs .ma:l
   const wx=Math.min(W-20,x+parseFloat(b.style.getPropertyValue('--w')));await agMove(a,wx,y+2,500,0);await sleep(120+Math.random()*300)}};
  cs.forEach((a,i)=>setTimeout(()=>work(a),i*220))}
 
-function agPost(){if(V.v=='home')requestAnimationFrame(()=>requestAnimationFrame(agIntro));if(V.v=='chat'&&V.typ)agBoard()}
+function agPost(){if(V.v=='chat'&&V.typ)agBoard()}
 
 /* ===== tali lampu: ganti tema dengan menarik tali (simulasi verlet) =====
    Tarik bandul ke bawah sampai sakelar berbunyi; lepas, tali kembali dan berayun.
@@ -867,11 +885,37 @@ render();boot();cordInit();
 
 
 
-function welcome(){try{if(localStorage.getItem('ph_welcome_v1'))return}catch(_){}
- if(document.querySelector('.wlc'))return;const o=document.createElement('div');o.className='wlc';
+/* popup welcome: muncul tiap kali halaman dimuat; bila efek gerak aktif, kawanan kursor agen yang menyusunnya */
+function welcome(){if(document.querySelector('.wlc'))return;const o=document.createElement('div');o.className='wlc';
  o.innerHTML=`<div class="wlc-b" role="dialog" aria-modal="true" aria-labelledby="wlt"><div class="wlc-em">👋</div><h2 id="wlt">Welcome to PROPER Hub!</h2><p>Website ini masih dalam tahap pengembangan oleh <b>Adi</b> 🛠️ Jadi kalau ada yang error atau kelakuannya aneh, itu bukan fitur, itu bug yang belum ketangkap 😅</p><p>Nemu bug 🐛 atau punya saran ✨? Bilang aja langsung ke orangnya ya, santai! 💬</p><div class="wlc-t">Built for fun, built to learn 🚀</div><button class="bt p" id="wlc-ok">Siap, gas! 🚀</button></div>`;
  document.body.appendChild(o);const esk=e=>{if(e.key=='Escape')close()};
- function close(){document.removeEventListener('keydown',esk);o.classList.add('out');setTimeout(()=>o.remove(),260);try{localStorage.setItem('ph_welcome_v1','1')}catch(_){}}
- o.querySelector('#wlc-ok').onclick=close;o.onclick=e=>{if(e.target===o)close()};document.addEventListener('keydown',esk);o.querySelector('#wlc-ok').focus()}
+ function close(){document.removeEventListener('keydown',esk);o.classList.add('out');setTimeout(()=>o.remove(),260)}
+ o.querySelector('#wlc-ok').onclick=close;o.onclick=e=>{if(e.target===o)close()};document.addEventListener('keydown',esk);o.querySelector('#wlc-ok').focus({preventScroll:true});if(fxOk())wlcSwarm(o)}
+function wlcSwarm(o){const b=o.querySelector('.wlc-b'),q=s=>b.querySelector(s),T={em:q('.wlc-em'),h:q('h2'),ps:[...b.querySelectorAll('p')],tag:q('.wlc-t'),btn:q('.bt')};
+ const ov=document.createElement('div');ov.className='agov';ov.innerHTML='<span class="agsk">Klik atau tekan tombol apa saja untuk melewati</span>';o.append(ov);
+ const pend=[T.em,T.h,...T.ps];pend.forEach(e=>e.classList.add('agp'));
+ const drag=[[T.tag,-170,80,-7],[T.btn,150,110,5]];drag.forEach(([e,dx,dy,r])=>{e.classList.add('agd');e.style.translate=dx+'px '+dy+'px';e.style.rotate=r+'deg'});
+ const ag={};let dead=0;
+ const finish=()=>{if(dead)return;dead=1;removeEventListener('pointerdown',finish,true);removeEventListener('keydown',finish,true);
+  pend.forEach(e=>e.classList.remove('agp'));drag.forEach(([e])=>{e.style.translate='';e.style.rotate='';setTimeout(()=>e.classList.remove('agd'),500)});
+  Object.values(ag).forEach(a=>{a.classList.add('gone');setTimeout(()=>a.remove(),400)});ov.classList.add('out');setTimeout(()=>ov.remove(),400);document.querySelectorAll('.agsel').forEach(s=>s.remove())};
+ addEventListener('pointerdown',finish,true);addEventListener('keydown',finish,true);
+ const W=innerWidth,Hh=innerHeight,start={Gemini:[-30,Hh*.2],Regulasi:[W+20,Hh*.3],'Best Practice':[-30,Hh*.85],'Smart Review':[W+20,Hh*.9],Narasi:[W*.5,Hh+30]};
+ Object.entries(start).forEach(([n,[x,y]])=>{ag[n]=agMake(n,ov);agAt(ag[n],x,y)});
+ const R=e=>e.getBoundingClientRect(),live=()=>!dead;
+ const reveal=e=>{e.classList.remove('agp');e.classList.add('agin');setTimeout(()=>e.classList.remove('agin'),700)};
+ const pull=async(a,[e,dx,dy],name,arc)=>{const r=R(e),x=r.left+r.width*.5,y=r.top+r.height*.5;await agMove(a,x,y,520);if(!live())return;agClick(a);e.classList.add('agg');
+  e.style.translate='0px 0px';e.style.rotate='0deg';await agMove(a,x-dx,y-dy,700,arc);e.classList.remove('agg');if(live())agSel(R(e),name,300)};
+ const seq={
+  async Gemini(a){await sleep(250);const r=R(T.h);await agMove(a,r.left+4,r.top+r.height*.6,520);if(!live())return;agClick(a);reveal(T.h);
+   for(let i=1;i<=5&&live();i++)await agMove(a,r.left+r.width*(i/5),r.top+r.height*(.35+.35*(i%2)),140,0)},
+  async Regulasi(a){await sleep(350);const r=R(T.em);await agMove(a,r.left+r.width*.5,r.top+r.height*.5,500);if(!live())return;agClick(a);reveal(T.em);
+   for(const p of T.ps){if(!live())return;const rp=R(p);await agMove(a,rp.right-10,rp.top+8,380);if(!live())return;agSel(rp,'Regulasi');await agMove(a,rp.left+8,rp.bottom-4,380,.05);agClick(a);reveal(p)}},
+  async 'Best Practice'(a){await sleep(500);await pull(a,drag[0],'Best Practice',.08)},
+  async 'Smart Review'(a){await sleep(800);await pull(a,drag[1],'Smart Review',-.08)},
+  async Narasi(a){await sleep(1500);const r=R(b);await agMove(a,r.right-14,r.bottom-14,700);if(live())agSel(r,'Narasi',500)}};
+ Promise.all(Object.entries(seq).map(([n,f])=>f(ag[n]).catch(()=>{}))).then(async()=>{if(dead)return;await sleep(300);
+  await Promise.all(Object.values(ag).map((a,i)=>agMove(a,i%2?W+40:-40,a._y+(i%2?-60:60),520)));finish()});
+ setTimeout(finish,7000)}
 setTimeout(welcome,800);
 </script></body></html>
